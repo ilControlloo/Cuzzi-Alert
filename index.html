@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impostazioni alert – CUZZI00</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--lilla:#c9a7ff;--ametista:#9b6dff;--bordo:#4b2f7a;--card:#1e1230;--fondo:#140b20}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Quicksand",system-ui,sans-serif;background:var(--fondo);color:#efe6ff;font-size:16px}
+  main{max-width:720px;margin:0 auto;padding:20px 16px 120px}
+  h1{font-size:1.6rem;margin:.2em 0;color:var(--lilla)}
+  h2{font-size:1.1rem;margin:0 0 .3em;color:var(--lilla);display:flex;align-items:center;gap:.5em}
+  .card{background:var(--card);border:1px solid var(--bordo);border-radius:16px;padding:16px;margin:14px 0}
+  .aiuto{font-size:.85rem;color:#b9a6d9;margin:.2em 0 .8em;line-height:1.45}
+  label{display:block;font-weight:700;margin:.8em 0 .3em;font-size:.92rem}
+  input[type=text],input[type=number],select{width:100%;font:inherit;padding:.7em .8em;border-radius:10px;
+    background:#0e0717;color:#efe6ff;border:1px solid var(--bordo)}
+  input:focus,select:focus{outline:2px solid var(--ametista);border-color:transparent}
+  button,.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:.7em 1.1em;cursor:pointer;
+    background:var(--ametista);color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:.4em;margin:6px 6px 0 0}
+  .sec{background:#2d1b47;border:1px solid var(--ametista)}
+  .piccolo{padding:.55em .7em;margin:0}
+  .ok{color:#9ff0c0}.ko{color:#ffb3c7}
+  .riga{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;margin:0 0 10px;padding:8px;border:1px solid var(--bordo);border-radius:12px}
+  .riga input[type=text]{grid-column:1/-1}
+  .riga2{display:grid;grid-template-columns:7.5em 1fr auto;gap:6px;align-items:center;margin:6px 0}
+  .riga2 span{font-weight:700;font-size:.9rem}
+  .interruttori{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr));gap:6px}
+  .interruttori label,.toggle{display:flex;align-items:center;gap:.5em;font-weight:500;margin:0;
+    background:#0e0717;border:1px solid var(--bordo);border-radius:10px;padding:.6em .7em}
+  input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--ametista)}
+  input[type=range]{width:100%;accent-color:var(--ametista)}
+  .anteprima{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;
+    background:linear-gradient(135deg,#3a4a5a,#6b5a4a 60%,#2a3a2a);border:1px solid var(--bordo)}
+  .anteprima iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .barraLink{position:fixed;left:0;right:0;bottom:0;background:rgba(20,11,32,.96);border-top:1px solid var(--bordo);
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+  .barraLink .dentro{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .barraLink .msg{flex:1;min-width:12em;font-size:.85rem}
+  .avviso{background:#3a1f5c;border:1px solid var(--ametista);border-radius:10px;padding:.5em .8em}
+  code{background:#0e0717;padding:.15em .4em;border-radius:6px;word-break:break-all}
+  .vuoto{color:#b9a6d9;font-size:.9rem;padding:.4em 0}
+  /* pulsante che mostra il suono scelto */
+  .sceltaBtn{width:100%;margin:0;justify-content:space-between;background:#0e0717;border:1px solid var(--bordo);
+    font-weight:500;color:#efe6ff;min-width:0;text-align:left}
+  .sceltaBtn span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sceltaBtn .frec{color:var(--lilla);font-size:1rem;flex-shrink:0}
+  .sceltaBtn.nessuno span:first-child{color:#b9a6d9}
+  /* finestra di scelta dal basso */
+  .foglio{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .foglio[hidden]{display:none}
+  .foglioDentro{background:var(--card);border:1px solid var(--bordo);border-radius:18px 18px 0 0;width:100%;max-width:720px;
+    max-height:82vh;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+  .foglioTesta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:var(--lilla)}
+  #elencoSuoni{overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+  .voce{display:flex;gap:6px;align-items:center;padding:4px;border-radius:12px;border:1px solid var(--bordo);background:#0e0717}
+  .voce.scelta{border-color:var(--ametista);background:#2d1b47}
+  .voce .nomeV{flex:1;margin:0;background:none;color:#efe6ff;font-weight:500;justify-content:flex-start;text-align:left;min-width:0}
+  .voce .usato{font-size:.75rem;color:#b9a6d9;padding-right:4px;flex-shrink:0}
+  .suona{background:#9ff0c0 !important;color:#140b20 !important}
+  /* anteprime delle animazioni */
+  .mini{width:3.2em;height:2.4em;object-fit:contain;border-radius:6px;background:#2a1a40;flex-shrink:0}
+  .sceltaBtn .mini{width:1.9em;height:1.5em;margin-right:.4em;vertical-align:middle}
+  .sceltaBtn span:first-child{display:flex;align-items:center}
+  .alertBox{border:1px solid var(--bordo);border-radius:12px;padding:8px;margin:0 0 8px}
+  .alertBox .riga2{grid-template-columns:1fr auto;margin:6px 0 0}
+  .alertBox .titoloAlert{font-weight:700;font-size:.92rem;color:var(--lilla)}
+  .riga .anim{grid-column:1/-1}
+  .riga3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cmdRiga{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center}
+  .riga .cmdRiga input[type=text]{grid-column:auto;min-width:0}
+  .anteprimaRuota{position:relative;width:min(100%,300px);margin:14px auto 6px}
+  .anteprimaRuota .freccia{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;z-index:2;
+    border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid #fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+  #ruAnteprima svg,#ruAnteprima img{width:100%;height:auto;display:block}
+  #ruAnteprima{transition:transform 4s cubic-bezier(.12,.65,.1,1)}
+  .spicchioRiga{display:grid;grid-template-columns:2.2em 1fr;gap:6px;align-items:center;margin:0 0 6px}
+  .spicchioRiga .num{position:relative;width:2.1em;height:2.1em;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:.85rem;margin:0;padding:0;border:2px solid #fff;cursor:pointer;box-sizing:border-box}
+  .spicchioRiga .num input[type=color]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Alert CUZZI00 💎</h1>
+  <p class="aiuto">Tutto si imposta da questa pagina e viene salvato in automatico su questo dispositivo.
+    Quando hai finito, premi <b>Copia link</b> in basso e incollalo in Moblin.</p>
+
+  <!-- IMPORTA -->
+  <div class="card">
+    <h2>♻️ Importa impostazioni</h2>
+    <p class="aiuto">Hai già un link per Moblin (per esempio quello della vecchia pagina su Netlify)? Incollalo qui:
+      la pagina recupera suoni scelti, animazioni, riscattabili, Kick, voce, ruota e anche il collegamento a Twitch.</p>
+    <input id="importaLink" type="text" placeholder="Incolla qui il vecchio link di Moblin" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="importaVai" type="button">♻️ Importa</button>
+  </div>
+
+  <!-- TWITCH -->
+  <div class="card">
+    <h2>🟣 Twitch</h2>
+    <div id="twStato" class="vuoto">Non collegata.</div>
+    <button id="esci" class="sec" style="display:none">Scollega</button>
+
+    <div id="passiTwitch">
+      <label for="clientId">① Client ID</label>
+      <input id="clientId" type="text" placeholder="Incolla qui il Client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p class="aiuto">Su dev.twitch.tv, nella tua app, alla voce <b>OAuth Redirect URLs</b> aggiungi questo indirizzo e salva:<br>
+        <code>http://localhost</code> <button class="sec piccolo" id="copiaRedirect">Copia</button></p>
+
+      <label>② Autorizza su Twitch</label>
+      <button id="copiaAccesso">📋 Copia link di accesso</button>
+      <p class="aiuto">Apri una nuova scheda, incolla il link nella barra degli indirizzi e vai. Accedi e premi <b>Autorizza</b>.<br>
+        Dopo comparirà una pagina che <b>non si carica</b> (“impossibile connettersi”): <b>è normale</b>.</p>
+
+      <label for="incollaRitorno">③ Copia l'indirizzo di quella pagina e incollalo qui</label>
+      <input id="incollaRitorno" type="text" placeholder="http://localhost/#access_token=..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p class="aiuto">Tocca la barra degli indirizzi della pagina che non si carica, seleziona tutto e copia.</p>
+    </div>
+  </div>
+
+  <!-- KICK -->
+  <div class="card">
+    <h2>🟢 Kick</h2>
+    <p class="aiuto">Apri <a href="https://kick.com/api/v2/channels/cuzzi00" target="_blank" style="color:var(--lilla)">questa pagina</a>:
+      il primo <code>"id"</code> in alto è il <b>numero canale</b>, l'<code>"id"</code> dentro <code>"chatroom"</code> è il <b>numero chat</b>.
+      Lascia vuoto per disattivare Kick.</p>
+    <label for="kickCh">Numero canale</label>
+    <input id="kickCh" type="number" inputmode="numeric" placeholder="es. 107633678">
+    <label for="kickRoom">Numero chat</label>
+    <input id="kickRoom" type="number" inputmode="numeric" placeholder="es. 107344171">
+  </div>
+
+  <!-- SUONI (GITHUB) -->
+  <div class="card">
+    <h2>🎵 Suoni e animazioni</h2>
+    <div id="ghStato" class="vuoto">GitHub non collegato.</div>
+    <p class="aiuto" style="margin:.3em 0">Repository: <code id="ghRepoTesto">…</code>
+      <button class="sec piccolo" id="ghCambiaRepo" type="button">Cambia</button></p>
+
+    <div id="ghCollega">
+      <p class="aiuto">Collega GitHub <b>una volta sola</b>: poi carichi ed elimini suoni, animazioni e pagine direttamente da qui,
+        dal telefono.</p>
+      <label for="ghToken">Chiave GitHub</label>
+      <input id="ghToken" type="text" placeholder="Incolla qui la chiave (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p class="aiuto">Per crearla: apri <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" style="color:var(--lilla)">questa pagina di GitHub</a>
+        → scrivi un nome (es. <i>alert</i>) → scegli la scadenza → in <b>Repository access</b> scegli <b>Only select repositories</b> e seleziona il repository del sito
+        → in <b>Permissions</b> → <b>Repository permissions</b> → <b>Contents</b> metti <b>Read and write</b> → <b>Generate token</b> → copia e incolla qui.<br>
+        La chiave resta solo su questo dispositivo e <b>non</b> finisce nel link di Moblin. Non mostrarla a nessuno.</p>
+      <button id="ghSalva">🔗 Collega GitHub</button>
+    </div>
+
+    <div id="ghComandi" style="display:none">
+      <input id="fileAudio" type="file" accept="audio/*,image/gif,image/webp,image/png,video/webm,video/mp4,video/quicktime,text/html,.html,.mp3,.wav,.ogg,.m4a,.aac,.gif,.webp,.png,.webm,.mp4,.mov" multiple hidden>
+      <button id="caricaAudio">⬆️ Carica file</button>
+      <button class="sec" id="gestisciAudio">🗑️ Elimina file</button>
+      <button class="sec" id="aggiornaAudio">🔄 Aggiorna</button>
+      <p class="aiuto" style="margin-top:.8em">Suoni (mp3, wav, m4a…) e animazioni (GIF, webm, mov, png), anche più file insieme.
+        I nomi vengono sistemati da soli (es. “Suono Raid!.mp3” → <code>suono-raid.mp3</code>).
+        Dopo il caricamento GitHub impiega <b>circa un minuto</b> a pubblicarli: la pagina ti avvisa quando sono pronti.<br>
+        📱 Su iPhone i <b>webm trasparenti</b> possono uscire con lo sfondo nero: in quel caso usa una <b>GIF</b>
+        oppure un <b>.mov</b> (HEVC con trasparenza).<br>
+        🔧 <b>Nuova versione di index o overlay?</b> Caricali da qui con “⬆️ Carica file”: suoni e animazioni restano dove sono.</p>
+    </div>
+    <div id="audioStato" class="vuoto"></div>
+    <div id="eliminaBox" style="display:none"></div>
+    <button class="sec piccolo" id="ghEsci" style="display:none;margin-top:10px">Scollega GitHub</button>
+  </div>
+
+  <!-- RISCATTABILI -->
+  <div class="card">
+    <h2>🎁 Riscattabili</h2>
+    <p class="aiuto">Scrivi il nome del premio <b>uguale</b> a come appare su Twitch/Kick e scegli il suono.
+      Sotto puoi scegliere anche un'animazione (GIF o video) solo per quel premio. Con ▶ ascolti il suono, con ✕ elimini la riga.</p>
+    <div id="listaRisc"></div>
+    <button id="aggiungiRisc">＋ Aggiungi riscattabile</button>
+    <button id="importaTwitch" class="sec">⬇️ Importa premi da Twitch</button>
+    <label class="toggle" style="margin-top:12px"><input type="checkbox" id="riquadroRisc"> Mostra anche il riquadro a schermo (se spento, suona soltanto)</label>
+  </div>
+
+  <!-- COMANDI CHAT -->
+  <div class="card">
+    <h2>💬 Comandi chat</h2>
+    <p class="aiuto">Aggiungi un comando, scrivi come si chiama (es. <code>!sirena</code>) e scegli cosa fa:
+      🎵 un <b>mp3</b>, 🎬 una <b>GIF o un video</b>, oppure tutti e due insieme. Quando qualcuno lo scrive in chat (Twitch o Kick) parte da solo.
+      Per ogni comando scegli anche chi può usarlo e quanti secondi devono passare prima che si possa riusare.
+      I mod e Sofia possono sempre usare i comandi dei livelli sotto, e Sofia non deve mai aspettare.</p>
+    <label for="twLogin">Nome del canale Twitch</label>
+    <input id="twLogin" type="text" placeholder="es. cuzzi00" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="aiuto">Si compila da solo quando colleghi Twitch. Serve per leggere la chat.</p>
+    <div id="listaCmd"></div>
+    <button id="aggiungiCmd" type="button">＋ Aggiungi comando</button>
+    <label class="toggle" style="margin-top:12px"><input type="checkbox" id="riquadroCmd"> Mostra anche il riquadro a schermo per i comandi (se spento: solo suono e animazione)</label>
+  </div>
+
+  <!-- RUOTA DELLA FORTUNA -->
+  <div class="card">
+    <h2>🎡 Ruota della fortuna</h2>
+    <label class="toggle"><input type="checkbox" id="ruAttiva"> Ruota attiva</label>
+    <div id="ruOpzioni">
+      <label for="ruNum">Numero di spicchi</label>
+      <input id="ruNum" type="number" inputmode="numeric" min="2" max="24">
+      <p class="aiuto">Scrivi il testo di ogni spicchio e tocca il pallino col numero per sceglierne il colore. Escono tutti con la stessa probabilità.</p>
+      <div id="ruSpicchi"></div>
+
+      <div class="anteprimaRuota"><div class="freccia"></div><div id="ruAnteprima"></div></div>
+      <button id="ruProva" type="button">🎲 Prova a girare</button>
+      <span id="ruEsito" class="aiuto"></span>
+
+      <label>Immagine della ruota (facoltativa)</label>
+      <div id="ruImgBox"></div>
+      <p class="aiuto">Se scegli un'immagine tua, la ruota usa quella al posto di quella disegnata qui sopra.
+        Il <b>primo spicchio</b> deve partire dalla freccia in alto, poi si va in <b>senso orario</b>, tutti della stessa grandezza.</p>
+
+      <label for="ruCmd">Comando in chat per farla girare</label>
+      <input id="ruCmd" type="text" placeholder="es. !ruota (vuoto = nessun comando)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="riga3">
+        <div><label for="ruChi">Chi può usarlo</label><select id="ruChi"></select></div>
+        <div><label for="ruCd">Attesa (secondi)</label><input id="ruCd" type="number" inputmode="numeric" min="0"></div>
+      </div>
+      <label for="ruCmdPremi">Comando per cambiare i premi dalla chat</label>
+      <input id="ruCmdPremi" type="text" placeholder="es. !premi (vuoto = disattivato)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="riga3">
+        <div><label for="ruChiPremi">Chi può cambiarli</label><select id="ruChiPremi"></select></div>
+        <div></div>
+      </div>
+      <p class="aiuto">Esempi in chat (con il comando <code>!premi</code>):<br>
+        <code>!premi 10 squat, Cambio gioco, Niente, Balletto</code> → sostituisce tutti i premi (da 2 a 24, separati da virgola)<br>
+        <code>!premi 3 Canta una canzone</code> → cambia solo lo spicchio numero 3<br>
+        <code>!premi reset</code> → torna ai premi scritti in questa pagina<br>
+        I premi cambiati dalla chat restano anche se Moblin si riavvia, finché non cambi i premi da qui.</p>
+      <label for="ruPremio">Riscattabile che la fa girare (facoltativo)</label>
+      <input id="ruPremio" type="text" placeholder="Nome del premio, uguale a Twitch/Kick" autocomplete="off">
+
+      <label>Suono mentre gira</label><div id="ruSuonoGiro"></div>
+      <label>Suono del risultato</label><div id="ruSuonoFine"></div>
+      <label for="ruDurata">Durata del giro: <span id="ruDurataV"></span> secondi</label>
+      <input id="ruDurata" type="range" min="3" max="15" step="1">
+      <label for="ruResta">Risultato a schermo per: <span id="ruRestaV"></span> secondi</label>
+      <input id="ruResta" type="range" min="2" max="20" step="1">
+      <label class="toggle" style="margin-top:12px"><input type="checkbox" id="ruVoce"> Leggi il risultato con la voce</label>
+    </div>
+  </div>
+
+  <!-- ALERT FISSI -->
+  <div class="card">
+    <h2>🔔 Suoni e animazioni degli alert</h2>
+    <p class="aiuto">Per ogni alert scegli il suono 🎵 e, se vuoi, un'animazione 🎬 che compare sopra il riquadro.
+      Se scegli un video come animazione e nessun suono, si sente l'audio del video.</p>
+    <div id="listaFissi"></div>
+    <label>Alert attivi</label>
+    <div class="interruttori" id="attivi"></div>
+  </div>
+
+  <!-- ASPETTO -->
+  <div class="card">
+    <h2>✨ Aspetto</h2>
+    <label for="posizione">Posizione a schermo</label>
+    <select id="posizione">
+      <option value="alto">In alto</option><option value="centro">Al centro</option><option value="basso">In basso</option>
+    </select>
+    <label for="durata">Durata a schermo: <span id="durataV"></span> secondi</label>
+    <input id="durata" type="range" min="3" max="15" step="1">
+    <label for="volume">Volume: <span id="volumeV"></span>%</label>
+    <input id="volume" type="range" min="0" max="100" step="5">
+  </div>
+
+  <!-- CODA -->
+  <div class="card">
+    <h2>⏳ Coda degli alert</h2>
+    <p class="aiuto">Se arrivano più alert insieme (es. un raid e dei follow), escono sempre uno dopo l'altro: il successivo parte solo quando suono e voce del precedente sono finiti.</p>
+    <label for="pausaCoda">Pausa tra un alert e l'altro: <span id="pausaCodaV"></span> secondi</label>
+    <input id="pausaCoda" type="range" min="0" max="5" step="0.5">
+  </div>
+
+  <!-- VOCE BITS -->
+  <div class="card">
+    <h2>🗣️ Voce per i Bits</h2>
+    <p class="aiuto">Dopo il suono dell'alert legge ad alta voce il messaggio scritto da chi manda i Bits.
+      Le emote dei Bits (Cheer100…) e i link vengono saltati.</p>
+    <label class="toggle"><input type="checkbox" id="ttsBits"> Leggi i messaggi dei Bits</label>
+    <div id="ttsOpzioni">
+      <label for="ttsMin">Leggi solo da quanti Bits in su</label>
+      <input id="ttsMin" type="number" inputmode="numeric" min="1" placeholder="es. 100">
+      <label for="ttsMotore">Voce</label>
+      <select id="ttsMotore">
+        <option value="google">Voce Google (consigliata)</option>
+        <option value="telefono">Voce del telefono</option>
+      </select>
+      <p class="aiuto">La voce Google viene riprodotta come gli altri suoni, quindi è quella che si sente in live su Moblin.
+        Se un giorno non funzionasse, l'overlay passa da solo alla voce del telefono.</p>
+      <label class="toggle"><input type="checkbox" id="ttsNome"> Dì anche chi li ha mandati (“Mario ha mandato 100 bits: …”)</label>
+      <label for="ttsVel">Velocità: <span id="ttsVelV"></span>×</label>
+      <input id="ttsVel" type="range" min="0.6" max="1.6" step="0.1">
+      <label for="ttsMax">Lunghezza massima: <span id="ttsMaxV"></span> caratteri</label>
+      <input id="ttsMax" type="range" min="50" max="200" step="10">
+      <label for="ttsVietate">Parole da non leggere mai (separate da virgola)</label>
+      <input id="ttsVietate" type="text" placeholder="es. parolaccia1, parolaccia2" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="ttsProva">Prova la voce</label>
+      <input id="ttsProva" type="text" value="Cheer100 Ciao Sofia, che bella live!! https://esempio.it">
+      <button id="ttsAscolta" type="button">🗣️ Ascolta</button>
+      <div id="ttsLetto" class="aiuto"></div>
+    </div>
+  </div>
+
+  <!-- PROVA -->
+  <div class="card">
+    <h2>👀 Prova</h2>
+    <div class="anteprima"><iframe id="prev" allow="autoplay"></iframe></div>
+    <div id="pulsantiProva"></div>
+    <p class="aiuto">L'anteprima usa nomi finti ma i tuoi suoni e le tue impostazioni.</p>
+  </div>
+</main>
+
+<!-- FINESTRA SCELTA SUONO -->
+<div id="sceltaSuono" class="foglio" hidden>
+  <div class="foglioDentro">
+    <div class="foglioTesta"><b id="sceltaTitolo">Scegli il suono</b><button class="sec piccolo" id="chiudiScelta">✕</button></div>
+    <input id="cercaSuono" type="text" placeholder="🔍 Cerca un suono…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="elencoSuoni"></div>
+    <p class="aiuto" style="margin:.8em 0 0">Tocca ▶ per ascoltare, tocca il nome per sceglierlo.</p>
+  </div>
+</div>
+
+<div class="barraLink">
+  <div class="dentro">
+    <div class="msg" id="linkMsg">Il link per Moblin è pronto.</div>
+    <button id="copiaLink">📋 Copia link</button>
+    <button id="copiaDebug" class="sec">🔍 Link diagnostica</button>
+  </div>
+</div>
+
+<script>
+// ---------- IMPOSTAZIONI ----------
+const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
+const PREDEFINITE = {
+  clientId: '', kickChannelId: 107633678, kickChatroomId: 107344171,
+  durataAlertSecondi: 6, volume: 0.8, posizione: 'alto', riscattabiliConRiquadro: true,
+  pausaCoda: 1,
+  ttsBits: true, ttsMin: 1, ttsMotore: 'google', ttsNome: true, ttsVel: 1, ttsMax: 150, ttsVietate: '',
+  suoni: { follow:'suono-follow.mp3', sub:'suono-sub.mp3', resub:'suono-sub.mp3', gift:'suono-gift.mp3',
+           bits:'suono-gift.mp3', kicks:'suono-gift.mp3', raid:'suono-raid.mp3', premio:'suono-premio.mp3' },
+  attivi: { follow:true, sub:true, resub:true, gift:true, bits:true, kicks:true, raid:true, premio:true },
+  immagini: { follow:'', sub:'', resub:'', gift:'', bits:'', kicks:'', raid:'', premio:'' },
+  riscattabili: [], // [{nome, file, img}]
+  twLogin: '',
+  comandi: [],       // [{c:'!sirena', file, img, chi:'tutti', cd:30}]
+  comandiRiquadro: false,
+  ruota: { attiva: true, spicchi: ['Premio 1','Premio 2','Premio 3','Premio 4','Premio 5','Premio 6'], img: '',
+           colori: [], comando: '!ruota', chi: 'mod', cd: 10, cmdPremi: '!premi', chiPremi: 'mod',
+           premio: '', suonoGiro: '', suonoFine: '', durata: 7, resta: 6, voce: false }
+};
+const mem = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} }
+};
+let S;
+try { S = JSON.parse(mem.get('impostazioni')) || {}; } catch { S = {}; }
+S = { ...PREDEFINITE, ...S, suoni:{...PREDEFINITE.suoni, ...(S.suoni||{})}, attivi:{...PREDEFINITE.attivi, ...(S.attivi||{})},
+      immagini:{...PREDEFINITE.immagini, ...(S.immagini||{})} };
+if (!Array.isArray(S.riscattabili)) S.riscattabili = [];
+if (!Array.isArray(S.comandi)) S.comandi = [];
+S.ruota = { ...PREDEFINITE.ruota, ...(S.ruota || {}) };
+if (!Array.isArray(S.ruota.spicchi) || S.ruota.spicchi.length < 2) S.ruota.spicchi = [...PREDEFINITE.ruota.spicchi];
+if (!Array.isArray(S.ruota.colori)) S.ruota.colori = [];
+
+let audioFiles = [];
+let token = mem.get('twToken');
+let twInfo = null;
+let ultimoLinkCopiato = mem.get('ultimoLink');
+
+const $ = id => document.getElementById(id);
+// cartella del sito (funziona sia con /index.html sia con /index o /)
+const redirect = location.origin + location.pathname.replace(/[^/]*$/, '');
+const attendi = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- SALVATAGGIO E LINK ----------
+function b64url(obj){
+  const s = unescape(encodeURIComponent(JSON.stringify(obj)));
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+// "Sirena" → "!sirena"
+function normCmd(c){ c = String(c || '').trim().split(/\s+/)[0].toLowerCase(); return !c ? '' : (c.startsWith('!') ? c : '!' + c); }
+function perOverlay(){
+  const risc = {};
+  const riscImg = {};
+  S.riscattabili.forEach(r => { if (r.nome.trim()){ risc[r.nome.trim()] = r.file; if (r.img) riscImg[r.nome.trim()] = r.img; } });
+  return {
+    kickChannelId: Number(S.kickChannelId) || 0, kickChatroomId: Number(S.kickChatroomId) || 0,
+    durataAlertSecondi: S.durataAlertSecondi, volume: S.volume, posizione: S.posizione,
+    riscattabiliConRiquadro: S.riscattabiliConRiquadro, suoni: S.suoni, attivi: S.attivi, riscattabili: risc,
+    pausaCoda: S.pausaCoda, immagini: S.immagini, riscattabiliImg: riscImg,
+    twLogin: (S.twLogin || '').trim().toLowerCase(),
+    comandi: S.comandi.map(c => ({ c: normCmd(c.c), s: c.file || '', a: c.img || '', chi: c.chi || 'tutti', cd: Math.max(0, Number(c.cd) || 0) })).filter(c => c.c),
+    comandiRiquadro: !!S.comandiRiquadro,
+    ruota: { ...S.ruota, comando: normCmd(S.ruota.comando), cmdPremi: normCmd(S.ruota.cmdPremi),
+             spicchi: S.ruota.spicchi.map(x => String(x || '').trim() || '—'),
+             colori: S.ruota.spicchi.map((x, i) => S.ruota.colori[i] || coloreSpicchio(i, S.ruota.spicchi.length)) },
+    ttsBits: S.ttsBits, ttsMin: Number(S.ttsMin) || 1, ttsMotore: S.ttsMotore, ttsNome: S.ttsNome,
+    ttsVel: S.ttsVel, ttsMax: S.ttsMax, ttsVietate: S.ttsVietate
+  };
+}
+function linkOverlay(debug){
+  let h = 'c=' + b64url(perOverlay());
+  if (token) h += '&tw=' + token;
+  if (debug) h += '&debug=1';
+  return redirect + 'overlay.html#' + h;
+}
+let timerAnteprima;
+function salva(){
+  mem.set('impostazioni', JSON.stringify(S));
+  const msg = $('linkMsg');
+  if (ultimoLinkCopiato && ultimoLinkCopiato !== linkOverlay(false)){
+    msg.innerHTML = '<span class="avviso">⚠️ Hai fatto modifiche: copia di nuovo il link e aggiornalo in Moblin.</span>';
+  } else if (!token && !S.kickChannelId){
+    msg.textContent = 'Collega Twitch o inserisci i numeri di Kick.';
+  } else {
+    msg.textContent = token ? 'Link pronto ✔' : 'Link pronto (solo Kick: Twitch non collegata).';
+  }
+  clearTimeout(timerAnteprima);
+  timerAnteprima = setTimeout(() => {
+    // il numero va PRIMA del # (nella query), altrimenti l'iframe non si ricarica
+    $('prev').src = 'overlay.html?r=' + Date.now() + '#anteprima=1&c=' + b64url(perOverlay());
+  }, 400);
+}
+
+// ---------- TWITCH ----------
+$('clientId').value = S.clientId;
+$('clientId').addEventListener('input', e => { S.clientId = e.target.value.replace(/[\s"“”']/g,''); salva(); });
+$('copiaRedirect').onclick = () => copia('http://localhost', 'Copiato ✔ Incollalo su dev.twitch.tv in OAuth Redirect URLs e premi Salva.');
+
+function linkAccesso(){
+  const id = $('clientId').value.replace(/[\s"“”']/g,'');
+  if (!id){ alert('Prima incolla il Client ID'); $('clientId').focus(); return null; }
+  S.clientId = id; salva();
+  const u = new URL('https://id.twitch.tv/oauth2/authorize');
+  u.searchParams.set('response_type','token');
+  u.searchParams.set('client_id', id);
+  u.searchParams.set('redirect_uri', 'http://localhost');
+  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read');
+  u.searchParams.set('force_verify','true');
+  return u.toString();
+}
+$('copiaAccesso').onclick = () => { const u = linkAccesso(); if (u) copia(u, 'Link copiato ✔\nApri una nuova scheda, tieni premuto sulla barra degli indirizzi e scegli "Incolla e vai".'); };
+$('incollaRitorno').addEventListener('input', e => {
+  const v = e.target.value;
+  const m = v.match(/access_token=([a-z0-9]+)/i);
+  if (m){ token = m[1]; mem.set('twToken', token); e.target.value = ''; controllaTwitch(); return; }
+  if (/error/.test(v)){
+    const d = decodeURIComponent((v.match(/error_description=([^&]+)/)||[])[1]||'').replace(/\+/g,' ');
+    alert('Twitch ha dato un errore: ' + d + (/redirect/i.test(d) ? '\n\nControlla di aver aggiunto http://localhost nelle OAuth Redirect URLs e di aver premuto Salva.' : ''));
+  }
+});
+$('esci').onclick = () => { token = null; twInfo = null; mem.del('twToken'); controllaTwitch(); salva(); };
+
+async function controllaTwitch(){
+  const st = $('twStato');
+  if (!token){ st.className='vuoto'; st.textContent='Non collegata.'; $('esci').style.display='none'; $('passiTwitch').style.display=''; return; }
+  const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers:{ Authorization:'OAuth ' + token } }).catch(() => null);
+  if (r && r.ok){
+    twInfo = await r.json();
+    if (twInfo.login && S.twLogin !== twInfo.login){ S.twLogin = twInfo.login; if ($('twLogin')) $('twLogin').value = twInfo.login; }
+    const giorni = Math.round(twInfo.expires_in/86400);
+    st.className = giorni <= 7 ? 'ko' : 'ok';
+    st.innerHTML = `✔ Collegata come <b>${twInfo.login}</b> · scade tra circa ${giorni} giorni` +
+      (giorni <= 7 ? '<br>⚠️ Sta per scadere: premi Scollega, rifai i passaggi e copia di nuovo il link in Moblin.' : '');
+    $('esci').style.display=''; $('passiTwitch').style.display='none';
+  } else if (!r || r.status !== 401){
+    // problema di rete: NON cancellare la chiave, potrebbe essere ancora buona
+    st.className='ko'; st.textContent='Non riesco a verificare Twitch adesso (connessione?). Ricarica la pagina tra poco.';
+    $('esci').style.display=''; $('passiTwitch').style.display='none';
+  } else {
+    token = null; mem.del('twToken'); st.className='ko'; st.textContent='Collegamento scaduto: rifai i passaggi qui sotto.'; $('passiTwitch').style.display='';
+  }
+  salva();
+}
+
+$('importaTwitch').onclick = async () => {
+  if (!twInfo){ alert('Prima collega Twitch'); return; }
+  const r = await fetch('https://api.twitch.tv/helix/channel_points/custom_rewards?broadcaster_id=' + twInfo.user_id,
+    { headers:{ Authorization:'Bearer ' + token, 'Client-Id': twInfo.client_id } }).catch(() => null);
+  if (!r || !r.ok){ const t = r ? await r.json().catch(()=>({})) : {}; alert('Non riesco a leggere i premi: ' + (t.message || 'errore di rete') + '\n(Servono i punti canale attivi, cioè essere Affiliate.)'); return; }
+  const dati = (await r.json()).data || [];
+  let nuovi = 0;
+  dati.forEach(p => {
+    if (!S.riscattabili.some(x => x.nome.trim().toLowerCase() === p.title.trim().toLowerCase())){
+      S.riscattabili.push({ nome: p.title, file: S.suoni.premio, img: '' }); nuovi++;
+    }
+  });
+  disegnaRisc(); salva();
+  alert(nuovi ? `Aggiunti ${nuovi} premi ✔ Ora scegli il suono per ognuno.` : 'Nessun premio nuovo da aggiungere.');
+};
+
+// ---------- GITHUB ----------
+const GH = 'https://api.github.com';
+const AUDIO_RE = /\.(mp3|wav|ogg|m4a|aac)$/i;
+const ANIM_RE = /\.(gif|webp|png|apng|webm|mp4|mov)$/i;
+const VIDEO_RE = /\.(webm|mp4|mov)$/i;
+const MEDIA_RE = /\.(mp3|wav|ogg|m4a|aac|gif|webp|png|apng|webm|mp4|mov)$/i;
+const fileAudio = () => audioFiles.filter(f => AUDIO_RE.test(f));
+const fileAnim = () => audioFiles.filter(f => ANIM_RE.test(f));
+let ghToken = mem.get('ghToken');
+let ghOk = false;            // chiave verificata
+let ghRamo = null;           // branch pubblicato (di solito main)
+let occupatoNt = false;
+
+// repository dedotto dall'indirizzo: utente.github.io/nome-repo/ → utente/nome-repo
+function repoDedotto(){
+  const h = location.hostname.toLowerCase();
+  if (!h.endsWith('.github.io')) return '';
+  const owner = h.split('.')[0];
+  const primo = location.pathname.split('/')[1];
+  return owner + '/' + ((primo && !/\.html?$/i.test(primo)) ? primo : owner + '.github.io');
+}
+let ghRepo = mem.get('ghRepo') || repoDedotto();
+function mostraRepo(){ $('ghRepoTesto').textContent = ghRepo || 'non impostato'; }
+mostraRepo();
+$('ghCambiaRepo').onclick = () => {
+  const v = prompt('Repository GitHub del sito (utente/nome):', ghRepo || '');
+  if (v === null) return;
+  const r = v.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  if (r && !/^[\w.-]+\/[\w.-]+$/.test(r)){ alert('Scrivilo così: utente/nome-repository'); return; }
+  ghRepo = r; ghRamo = null; ghOk = false;
+  if (r) mem.set('ghRepo', r); else mem.del('ghRepo');
+  mostraRepo(); avviaGitHub();
+};
+
+async function gh(path, opz = {}){
+  let r;
+  const headers = { Accept: 'application/vnd.github+json', ...(opz.headers || {}) };
+  if (ghToken) headers.Authorization = 'Bearer ' + ghToken;
+  try { r = await fetch(GH + path, { cache: 'no-store', ...opz, headers }); }
+  catch (e){ const err = new Error('Non riesco a contattare GitHub (connessione assente o bloccata).'); err.status = 0; throw err; }
+  if (!r.ok){
+    const t = await r.json().catch(() => ({}));
+    const msg = {
+      401: 'Chiave GitHub non valida o scaduta.',
+      403: /rate limit/i.test(t.message || '') ? 'Troppe richieste a GitHub: riprova tra qualche minuto.'
+           : 'La chiave non ha il permesso di scrivere: in GitHub dalle “Contents: Read and write” su questo repository.',
+      404: 'Repository non trovato, oppure la chiave non ha accesso a questo repository.',
+      409: 'Il repository è vuoto o in un altro stato: riprova.',
+      422: 'GitHub ha rifiutato la modifica: ' + (t.message || '')
+    }[r.status] || (t.message || 'errore ' + r.status);
+    const err = new Error(msg); err.status = r.status; throw err;
+  }
+  return r.status === 204 ? null : r.json().catch(() => null);
+}
+const R = () => '/repos/' + ghRepo;
+
+async function ramo(){
+  if (!ghRamo){ const info = await gh(R()); ghRamo = info.default_branch || 'main'; }
+  return ghRamo;
+}
+// stato attuale del repository: ultimo commit, albero e file nella cartella principale
+async function statoRepo(){
+  const br = await ramo();
+  const ref = await gh(R() + '/git/ref/heads/' + encodeURIComponent(br));
+  const commit = await gh(R() + '/git/commits/' + ref.object.sha);
+  const albero = await gh(R() + '/git/trees/' + commit.tree.sha);
+  return { commitSha: ref.object.sha, treeSha: commit.tree.sha,
+           files: (albero.tree || []).filter(x => x.type === 'blob').map(x => ({ path: x.path, sha: x.sha })) };
+}
+async function fileDelSito(){ return (await statoRepo()).files.map(f => ({ path: '/' + f.path, sha: f.sha })); }
+
+async function sha1(buf){
+  const h = await crypto.subtle.digest('SHA-1', buf);
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function base64(buf){
+  const u = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// "Suono Raid!.MP3" → "suono-raid.mp3"
+function nomeFile(n){
+  const ext = (n.match(/\.[a-z0-9]+$/i) || ['.mp3'])[0].toLowerCase();
+  let base = n.slice(0, n.length - (n.match(/\.[a-z0-9]+$/i) || [''])[0].length)
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (!base) base = 'suono-' + Date.now();
+  return base + (MEDIA_RE.test(ext) ? ext : '.mp3');
+}
+
+// Applica una modifica ai file del sito con UN solo commit.
+// modifica(digest, nuovi): digest = { '/nome': sha } da modificare; nuovi[sha] = { path, blob } per i file nuovi.
+let ultimiNuovi = [];
+async function pubblica(modifica, messaggio){
+  const st = $('audioStato');
+  st.className = 'vuoto'; st.textContent = messaggio;
+  const base = await statoRepo();
+  const digest = {}, nuovi = {};
+  base.files.forEach(f => { digest['/' + f.path] = f.sha; });
+  const prima = { ...digest };
+  await modifica(digest, nuovi);
+  // sicurezza: le pagine principali devono restare
+  if (!('/index.html' in digest) || !('/overlay.html' in digest))
+    throw new Error('Sicurezza: non trovo index.html e overlay.html nel repository, mi fermo per non rompere il sito.');
+  const albero = [];
+  ultimiNuovi = [];
+  for (const [p, sha] of Object.entries(digest)){
+    const f = nuovi[sha];
+    if (!f || f.path !== p) continue;
+    st.textContent = 'Carico ' + p.slice(1) + '…';
+    const blob = await gh(R() + '/git/blobs', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: base64(await f.blob.arrayBuffer()), encoding: 'base64' }) });
+    albero.push({ path: p.slice(1), mode: '100644', type: 'blob', sha: blob.sha });
+    ultimiNuovi.push(p.slice(1));
+  }
+  for (const p of Object.keys(prima)) if (!(p in digest)) albero.push({ path: p.slice(1), mode: '100644', type: 'blob', sha: null });
+  if (!albero.length) return;
+  st.textContent = 'Salvo su GitHub…';
+  const t = await gh(R() + '/git/trees', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ base_tree: base.treeSha, tree: albero }) });
+  const c = await gh(R() + '/git/commits', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: messaggio.replace(/…$/, ''), tree: t.sha, parents: [base.commitSha] }) });
+  await gh(R() + '/git/refs/heads/' + encodeURIComponent(await ramo()), { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sha: c.sha }) });
+}
+
+// aspetta che GitHub Pages abbia pubblicato un file (di solito ~1 minuto)
+async function aspettaPubblicazione(file, quando){
+  if (!file) return;
+  const fino = Date.now() + 4 * 60 * 1000;
+  while (Date.now() < fino){
+    await attendi(8000);
+    try {
+      const r = await fetch(encodeURIComponent(file) + '?v=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+      if (r.ok){ quando(true); return; }
+    } catch {}
+  }
+  quando(false);
+}
+
+function bloccaNt(si){
+  occupatoNt = si;
+  ['caricaAudio', 'gestisciAudio', 'aggiornaAudio', 'ghEsci'].forEach(id => $(id).disabled = si);
+  ['caricaAudio', 'gestisciAudio', 'aggiornaAudio'].forEach(id => $(id).style.opacity = si ? .5 : 1);
+}
+function collegato(){ return !!(ghToken && ghOk && ghRepo); }
+
+function mostraGitHub(){
+  const on = collegato();
+  $('ghCollega').style.display = on ? 'none' : '';
+  $('ghComandi').style.display = on ? '' : 'none';
+  $('ghEsci').style.display = on ? '' : 'none';
+  if (!on) $('eliminaBox').style.display = 'none';
+  if (on){ $('ghStato').className = 'ok'; $('ghStato').innerHTML = `✔ GitHub collegato`; }
+}
+
+async function verificaChiave(){
+  if (!ghRepo) throw new Error('Repository non impostato: premi “Cambia” e scrivi utente/nome-repository.');
+  const info = await gh(R());
+  ghRamo = info.default_branch || 'main';
+  if (info.permissions && info.permissions.push === false) throw new Error('Con questo account non puoi modificare il repository ' + ghRepo + '.');
+  ghOk = true;
+}
+
+async function avviaGitHub(){
+  ghOk = false;
+  if (ghToken && ghRepo){
+    $('ghStato').className = 'vuoto'; $('ghStato').textContent = 'Collego GitHub…';
+    try { await verificaChiave(); }
+    catch (e){
+      if (e.status === 401){ ghToken = null; mem.del('ghToken'); }
+      $('ghStato').className = 'ko'; $('ghStato').textContent = '⚠️ ' + e.message;
+    }
+  } else if (!ghRepo){
+    $('ghStato').className = 'ko'; $('ghStato').textContent = '⚠️ Non riconosco il repository dall\'indirizzo: premi “Cambia” e scrivi utente/nome-repository.';
+  } else { $('ghStato').className = 'vuoto'; $('ghStato').textContent = 'GitHub non collegato.'; }
+  mostraGitHub();
+  caricaElencoAudio();
+}
+
+$('ghSalva').onclick = async () => {
+  const t = $('ghToken').value.replace(/\s/g, '');
+  if (!t){ alert('Prima incolla la chiave GitHub'); $('ghToken').focus(); return; }
+  const vecchio = ghToken; ghToken = t;
+  $('ghSalva').disabled = true;
+  $('ghStato').className = 'vuoto'; $('ghStato').textContent = 'Controllo la chiave…';
+  try {
+    await verificaChiave();
+    mem.set('ghToken', t); $('ghToken').value = '';
+    mostraGitHub(); caricaElencoAudio();
+  } catch (e){
+    ghToken = vecchio; ghOk = false;
+    $('ghStato').className = 'ko'; $('ghStato').textContent = '⚠️ ' + e.message;
+  }
+  $('ghSalva').disabled = false;
+};
+$('ghEsci').onclick = () => {
+  if (!confirm('Scollegare GitHub da questo dispositivo? I file restano sul sito.')) return;
+  ghToken = null; ghOk = false; mem.del('ghToken');
+  $('ghStato').className = 'vuoto'; $('ghStato').textContent = 'GitHub non collegato.';
+  mostraGitHub(); caricaElencoAudio();
+};
+
+// ---------- AUDIO ----------
+async function caricaElencoAudio(){
+  const st = $('audioStato');
+  const usati = () => [...new Set([...Object.values(S.suoni), ...Object.values(S.immagini), ...S.riscattabili.flatMap(r => [r.file, r.img]),
+      ...S.comandi.flatMap(c => [c.file, c.img]), S.ruota.img, S.ruota.suonoGiro, S.ruota.suonoFine])]
+    .filter(Boolean).sort((a, b) => a.localeCompare(b));
+  if (!ghRepo){
+    audioFiles = usati();
+    st.className = 'vuoto'; st.textContent = '';
+    disegnaRisc(); disegnaFissi(); return;
+  }
+  st.className = 'vuoto'; st.textContent = 'Carico l\'elenco…';
+  try {
+    const files = await fileDelSito();
+    audioFiles = files.map(f => f.path.replace(/^\//, ''))
+      .filter(p => !p.includes('/') && MEDIA_RE.test(p)).sort((a, b) => a.localeCompare(b));
+    const conta = `✔ ${fileAudio().length} suoni e ${fileAnim().length} animazioni sul sito`;
+    st.className = 'ok';
+    st.textContent = conta;
+    const mancanti = usati().filter(f => !audioFiles.includes(f));
+    if (mancanti.length){
+      st.className = 'ko';
+      st.innerHTML = `${conta}<br>⚠️ Scelti ma non presenti sul sito: <b>${mancanti.map(esc).join(', ')}</b>`;
+    }
+  } catch (e){
+    st.className = 'ko';
+    st.textContent = '⚠️ ' + e.message + ' Uso i suoni già scelti.';
+    audioFiles = usati();
+  }
+  if (!ghToken && st.className === 'ok') st.textContent += ' · collega GitHub per caricarne di nuovi';
+  disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota();
+  if ($('eliminaBox').style.display !== 'none') disegnaElimina();
+}
+$('aggiornaAudio').onclick = caricaElencoAudio;
+
+// carica uno o più suoni dal telefono
+$('caricaAudio').onclick = () => { if (!occupatoNt) $('fileAudio').click(); };
+// riconosce index.html e overlay.html dal contenuto (anche se si chiamano "index (1).html")
+async function qualePagina(f){
+  const t = await f.text();
+  // prima l'index (ha il pulsante per collegare GitHub), poi l'overlay
+  if (t.includes('id="ghSalva"') && t.includes('id="clientId"')) return 'index.html';
+  if (t.includes('eventsub.wss.twitch.tv') && t.includes('id="stage"')) return 'overlay.html';
+  return null;
+}
+$('fileAudio').onchange = async e => {
+  const tutti = [...e.target.files];
+  e.target.value = '';
+  const pagine = tutti.filter(f => /\.html?$/i.test(f.name) || f.type === 'text/html');
+  const scelti = tutti.filter(f => !pagine.includes(f) && (MEDIA_RE.test(f.name) || /^(audio|video)\//.test(f.type) || /^image\/(gif|webp|png)/.test(f.type)));
+  // pagine: index.html / overlay.html
+  const nomiPagine = [];
+  for (const f of pagine){
+    const n = await qualePagina(f);
+    if (!n){ alert('“' + f.name + '” non sembra né la pagina delle impostazioni (index) né l\'overlay: lo salto.'); continue; }
+    if (nomiPagine.includes(n)){ alert('Hai scelto due file per ' + n + ': ne uso solo uno.'); continue; }
+    scelti.push(f); nomiPagine.push(n);
+  }
+  if (!scelti.length) return;
+  const troppoGrandi = scelti.filter(f => f.size > 40 * 1024 * 1024);
+  if (troppoGrandi.length){ alert('Questi file sono troppo grandi (max 40 MB): ' + troppoGrandi.map(f => f.name).join(', ')); return; }
+  let ip = 0;
+  const nomi = scelti.map(f => pagine.includes(f) ? nomiPagine[ip++] : nomeFile(f.name));
+  if (nomiPagine.length && !confirm('Aggiorno ' + nomiPagine.join(' e ') + ' sul sito.\nSuoni e animazioni restano dove sono.\n\nContinuo?')) return;
+  const sovrascritti = nomi.filter(n => audioFiles.includes(n));
+  if (sovrascritti.length && !confirm('Esistono già e verranno sostituiti:\n' + sovrascritti.join('\n') + '\n\nContinuo?')) return;
+  bloccaNt(true);
+  try {
+    await pubblica(async (digest, nuovi) => {
+      for (let i = 0; i < scelti.length; i++){
+        const buf = await scelti[i].arrayBuffer();
+        const sha = await sha1(buf);
+        digest['/' + nomi[i]] = sha;
+        nuovi[sha] = { path: '/' + nomi[i], blob: new Blob([buf]) };
+      }
+    }, `Preparo ${scelti.length} file…`);
+    await caricaElencoAudio();
+    const nuoviMedia = nomi.filter(n => !nomiPagine.includes(n));
+    const st = $('audioStato');
+    const testo = (attesa) => `✔ Caricat${scelti.length > 1 ? 'i' : 'o'} su GitHub: <b>${nomi.map(esc).join(', ')}</b><br>` + attesa +
+      (nomiPagine.includes('index.html') ? '<br>🔄 Tra un minuto ricarica questa pagina per usare la nuova versione delle impostazioni.' : '') +
+      (nomiPagine.includes('overlay.html') ? '<br>🔄 Tra un minuto, in Moblin, spegni e riaccendi il widget Browser per caricare il nuovo overlay.' : '');
+    st.className = 'ok';
+    st.innerHTML = testo('⏳ GitHub li sta pubblicando (di solito circa un minuto). Puoi già sceglierli.');
+    aspettaPubblicazione(nuoviMedia[0], ok => {
+      st.innerHTML = testo(ok ? '✅ Pubblicati: ora suonano anche in live.' : '⚠️ GitHub ci sta mettendo più del solito: riprova ▶ tra qualche minuto.');
+    });
+  } catch (err){
+    $('audioStato').className = 'ko'; $('audioStato').textContent = '⚠️ Caricamento non riuscito: ' + err.message;
+  }
+  bloccaNt(false);
+};
+
+// elimina suoni
+function disegnaElimina(){
+  const box = $('eliminaBox'); box.innerHTML = '';
+  if (!audioFiles.length){ box.innerHTML = '<div class="vuoto">Nessun file sul sito.</div>'; return; }
+  audioFiles.forEach(f => {
+    const v = document.createElement('div'); v.className = 'voce'; v.style.marginTop = '4px';
+    const nome = document.createElement('span'); nome.className = 'nomeV'; nome.style.padding = '.5em';
+    nome.textContent = (ANIM_RE.test(f) ? '🎬 ' : '🎵 ') + nomeBello(f);
+    v.append(nome);
+    const n = usiDi(f);
+    if (n){ const u = document.createElement('span'); u.className = 'usato'; u.textContent = `usato ${n}×`; v.append(u); }
+    if (ANIM_RE.test(f)) v.append(mini(f));
+    else { const play = bottone('▶', 'sec piccolo', () => ascolta(f, play)); v.append(play); }
+    v.append(bottone('🗑️', 'sec piccolo', () => elimina(f)));
+    box.append(v);
+  });
+}
+$('gestisciAudio').onclick = () => {
+  const box = $('eliminaBox'); const apri = box.style.display === 'none';
+  box.style.display = apri ? '' : 'none';
+  $('gestisciAudio').textContent = apri ? '✔ Fatto' : '🗑️ Elimina file';
+  if (apri) disegnaElimina();
+};
+async function elimina(f){
+  if (occupatoNt) return;
+  const n = usiDi(f);
+  if (!confirm(`Eliminare “${f}” dal sito?` + (n ? `\n\nÈ usato da ${n} alert: resteranno senza finché non ne scegli un altro.` : ''))) return;
+  fermaAscolto();
+  bloccaNt(true);
+  try {
+    await pubblica(async digest => { delete digest['/' + f]; }, 'Elimino ' + f + '…');
+    Object.keys(S.suoni).forEach(k => { if (S.suoni[k] === f) S.suoni[k] = ''; });
+    Object.keys(S.immagini).forEach(k => { if (S.immagini[k] === f) S.immagini[k] = ''; });
+    S.riscattabili.forEach(r => { if (r.file === f) r.file = ''; if (r.img === f) r.img = ''; });
+    S.comandi.forEach(c => { if (c.file === f) c.file = ''; if (c.img === f) c.img = ''; });
+    ['img', 'suonoGiro', 'suonoFine'].forEach(k => { if (S.ruota[k] === f) S.ruota[k] = ''; });
+    disegnaCmd(); disegnaRuota();
+    salva();
+    await caricaElencoAudio();
+    $('audioStato').className = 'ok'; $('audioStato').textContent = '✔ Eliminato: ' + f;
+  } catch (err){
+    $('audioStato').className = 'ko'; $('audioStato').textContent = '⚠️ Eliminazione non riuscita: ' + err.message;
+  }
+  bloccaNt(false);
+}
+
+// nome leggibile: "suono-follow_2.mp3" → "suono follow 2"
+function nomeBello(f, tipo){ return f ? f.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').trim() : (tipo === 'anim' ? '— nessuna animazione —' : '— nessun suono —'); }
+// piccola anteprima di una GIF o di un video
+function mini(f){
+  const url = encodeURIComponent(f);
+  const el = document.createElement(VIDEO_RE.test(f) ? 'video' : 'img');
+  el.className = 'mini';
+  if (el.tagName === 'VIDEO'){ el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); el.preload = 'metadata'; }
+  else el.loading = 'lazy';
+  el.src = url;
+  return el;
+}
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// quante volte un file è già usato (per mostrarlo nell'elenco)
+function usiDi(f){
+  return Object.values(S.suoni).filter(x => x === f).length + Object.values(S.immagini).filter(x => x === f).length
+    + S.riscattabili.filter(r => r.file === f).length + S.riscattabili.filter(r => r.img === f).length
+    + S.comandi.filter(c => c.file === f).length + S.comandi.filter(c => c.img === f).length
+    + ['img', 'suonoGiro', 'suonoFine'].filter(k => S.ruota[k] === f).length;
+}
+
+// pulsante che mostra il suono attuale e apre la finestra di scelta
+// tipo: 'audio' (suoni) oppure 'anim' (GIF / video)
+function selectAudio(valore, onChange, titolo, tipo = 'audio'){
+  const b = document.createElement('button');
+  b.type = 'button';
+  const agg = v => {
+    b.className = 'sceltaBtn' + (v ? '' : ' nessuno') + (tipo === 'anim' ? ' anim' : '');
+    b.innerHTML = `<span>${tipo === 'anim' ? '🎬' : '🎵'} ${esc(nomeBello(v, tipo))}</span><span class="frec">▾</span>`;
+    if (tipo === 'anim' && v) b.firstChild.prepend(mini(v));
+    b.title = v || '';
+  };
+  agg(valore);
+  b.onclick = () => apriScelta(valore, typeof titolo === 'function' ? titolo() : titolo, v => { valore = v; agg(v); onChange(v); }, tipo);
+  return b;
+}
+
+let sceltaCb = null, sceltaAttuale = '', sceltaTipo = 'audio';
+function apriScelta(attuale, titolo, cb, tipo = 'audio'){
+  sceltaCb = cb; sceltaAttuale = attuale || ''; sceltaTipo = tipo;
+  const cosa = tipo === 'anim' ? 'Animazione' : 'Suono';
+  $('sceltaTitolo').textContent = titolo ? cosa + ' per: ' + titolo : 'Scegli: ' + cosa.toLowerCase();
+  $('cercaSuono').placeholder = tipo === 'anim' ? '🔍 Cerca un\'animazione…' : '🔍 Cerca un suono…';
+  $('cercaSuono').value = '';
+  disegnaElenco();
+  $('sceltaSuono').hidden = false;
+  document.body.style.overflow = 'hidden';
+  // porta in vista il suono già scelto
+  $('elencoSuoni').querySelector('.scelta')?.scrollIntoView({ block:'center' });
+}
+function chiudiScelta(){
+  $('sceltaSuono').hidden = true; document.body.style.overflow = '';
+  fermaAscolto();
+}
+function disegnaElenco(){
+  const q = $('cercaSuono').value.trim().toLowerCase();
+  const box = $('elencoSuoni'); box.innerHTML = '';
+  const anim = sceltaTipo === 'anim';
+  const tutti = ['', ...new Set([...(anim ? fileAnim() : fileAudio()), sceltaAttuale].filter(Boolean))];
+  const lista = tutti.filter(f => !q || f.toLowerCase().includes(q) || nomeBello(f, sceltaTipo).toLowerCase().includes(q));
+  if (lista.length <= 1 && !q) box.innerHTML = `<div class="vuoto">Non ci sono ancora ${anim ? 'animazioni' : 'suoni'} sul sito: caricali con “⬆️ Carica file”.</div>`;
+  if (!lista.length){ box.innerHTML = '<div class="vuoto">Niente trovato.</div>'; return; }
+  lista.forEach(f => {
+    const v = document.createElement('div');
+    v.className = 'voce' + (f === sceltaAttuale ? ' scelta' : '');
+    v.append(bottone((f === sceltaAttuale ? '✔ ' : '') + nomeBello(f, sceltaTipo), 'nomeV', () => {
+      const cb = sceltaCb; chiudiScelta(); if (cb) cb(f);
+    }));
+    if (f){
+      const n = usiDi(f);
+      if (n){ const u = document.createElement('span'); u.className = 'usato'; u.textContent = `usato ${n}×`; v.append(u); }
+      if (anim){ const m = mini(f); m.onclick = () => { const cb = sceltaCb; chiudiScelta(); if (cb) cb(f); }; v.append(m); }
+      else { const play = bottone('▶', 'sec piccolo', () => ascolta(f, play)); v.append(play); }
+    }
+    box.append(v);
+  });
+}
+$('cercaSuono').oninput = disegnaElenco;
+$('chiudiScelta').onclick = chiudiScelta;
+$('sceltaSuono').onclick = e => { if (e.target.id === 'sceltaSuono') chiudiScelta(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sceltaSuono').hidden) chiudiScelta(); });
+
+// ascolto: ▶ fa partire, un secondo tocco ferma; mai due suoni insieme
+let player, playerBtn;
+function fermaAscolto(){
+  if (player){ player.pause(); player = null; }
+  if (playerBtn){ playerBtn.textContent = '▶'; playerBtn.classList.remove('suona'); playerBtn = null; }
+}
+function ascolta(file, btn){
+  const stessoFile = player && player._file === file && !player.paused;
+  fermaAscolto();
+  if (!file || stessoFile) return;
+  player = new Audio(encodeURIComponent(file));
+  player._file = file;
+  player.volume = S.volume;
+  if (btn){ playerBtn = btn; btn.textContent = '■'; btn.classList.add('suona'); }
+  player.onended = fermaAscolto;
+  player.play().catch(() => { fermaAscolto(); alert('Non riesco a riprodurre "' + file + '". Se l\'hai appena caricato aspetta 1–2 minuti.'); });
+}
+function bottone(testo, cls, fn){ const b = document.createElement('button'); b.type = 'button'; b.textContent = testo; b.className = cls; b.onclick = fn; return b; }
+function bottonePlay(getFile){ const b = bottone('▶', 'sec piccolo', () => ascolta(getFile(), b)); return b; }
+
+// ---------- RISCATTABILI ----------
+function disegnaRisc(){
+  const box = $('listaRisc'); box.innerHTML = '';
+  if (!S.riscattabili.length){ box.innerHTML = '<div class="vuoto">Nessun riscattabile ancora. Premi “Aggiungi” o “Importa da Twitch”.</div>'; }
+  S.riscattabili.forEach((r, i) => {
+    const riga = document.createElement('div'); riga.className = 'riga';
+    const nome = document.createElement('input'); nome.type = 'text'; nome.placeholder = 'Nome del premio'; nome.value = r.nome;
+    nome.oninput = () => { r.nome = nome.value; salva(); };
+    riga.append(nome,
+      selectAudio(r.file, v => { r.file = v; salva(); }, () => r.nome.trim() || 'nuovo riscattabile'),
+      bottonePlay(() => r.file),
+      bottone('✕', 'sec piccolo', () => { S.riscattabili.splice(i,1); disegnaRisc(); salva(); }));
+    const anim = selectAudio(r.img || '', v => { r.img = v; salva(); }, () => r.nome.trim() || 'nuovo riscattabile', 'anim');
+    anim.classList.add('anim');
+    riga.append(anim);
+    box.appendChild(riga);
+  });
+}
+$('aggiungiRisc').onclick = () => {
+  S.riscattabili.push({ nome:'', file: S.suoni.premio || fileAudio()[0] || '', img: '' });
+  disegnaRisc(); salva();
+  const inputs = $('listaRisc').querySelectorAll('input[type=text]'); inputs[inputs.length-1]?.focus();
+};
+$('riquadroRisc').checked = S.riscattabiliConRiquadro;
+$('riquadroRisc').onchange = e => { S.riscattabiliConRiquadro = e.target.checked; salva(); };
+
+// ---------- COMANDI CHAT ----------
+const CHI = { tutti: 'Tutti', sub: 'Sub e VIP', mod: 'Solo mod', streamer: 'Solo Sofia' };
+function selectChi(valore, onChange){
+  const s = document.createElement('select');
+  s.innerHTML = Object.entries(CHI).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  s.value = valore || 'tutti'; s.onchange = () => onChange(s.value);
+  return s;
+}
+function disegnaCmd(){
+  const box = $('listaCmd'); if (!box) return; box.innerHTML = '';
+  if (!S.comandi.length) box.innerHTML = '<div class="vuoto">Nessun comando ancora. Premi “Aggiungi comando”.</div>';
+  S.comandi.forEach((c, i) => {
+    const riga = document.createElement('div'); riga.className = 'riga'; riga.style.display = 'block';
+    const nome = document.createElement('input'); nome.type = 'text'; nome.placeholder = '!comando'; nome.value = c.c || '';
+    nome.autocapitalize = 'off'; nome.spellcheck = false;
+    nome.oninput = () => { c.c = nome.value; salva(); };
+    nome.onblur = () => { c.c = normCmd(nome.value); nome.value = c.c; salva(); };
+    const testa = document.createElement('div'); testa.className = 'cmdRiga';
+    testa.append(nome,
+      bottone('▶ Prova', 'sec piccolo', () => {
+        const cc = normCmd(c.c); if (!cc){ alert('Prima scrivi il nome del comando'); return; }
+        $('prev').contentWindow.postMessage({ chatTest: { testo: cc, nome: 'ViewerDiProva', livello: 'streamer' } }, '*');
+        $('prev').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }),
+      bottone('✕', 'sec piccolo', () => { if (confirm('Eliminare il comando ' + (normCmd(c.c) || '') + '?')){ S.comandi.splice(i, 1); disegnaCmd(); salva(); } }));
+    const lab1 = document.createElement('label'); lab1.textContent = '🎵 Suono (mp3)'; lab1.style.marginTop = '8px';
+    const r1 = document.createElement('div'); r1.className = 'cmdRiga'; r1.style.gridTemplateColumns = '1fr auto';
+    r1.append(selectAudio(c.file || '', v => { c.file = v; salva(); }, () => normCmd(c.c) || 'nuovo comando'), bottonePlay(() => c.file));
+    const lab2 = document.createElement('label'); lab2.textContent = '🎬 GIF o video';
+    const anim = selectAudio(c.img || '', v => { c.img = v; salva(); }, () => normCmd(c.c) || 'nuovo comando', 'anim');
+    const r2 = document.createElement('div'); r2.className = 'riga3'; r2.style.marginTop = '2px';
+    const chi = document.createElement('div'); chi.innerHTML = '<label style="margin-top:0">Chi può usarlo</label>';
+    chi.append(selectChi(c.chi, v => { c.chi = v; salva(); }));
+    const cd = document.createElement('div'); cd.innerHTML = '<label style="margin-top:0">Attesa (secondi)</label>';
+    const cdIn = document.createElement('input'); cdIn.type = 'number'; cdIn.min = 0; cdIn.inputMode = 'numeric'; cdIn.value = c.cd ?? 30;
+    cdIn.oninput = () => { c.cd = Math.max(0, Number(cdIn.value) || 0); salva(); };
+    cd.append(cdIn);
+    r2.append(chi, cd);
+    riga.append(testa, lab1, r1, lab2, anim, r2);
+    box.appendChild(riga);
+  });
+}
+$('aggiungiCmd').onclick = () => {
+  S.comandi.push({ c: '', file: '', img: '', chi: 'tutti', cd: 30 });
+  disegnaCmd(); salva();
+  const ins = $('listaCmd').querySelectorAll('input[type=text]'); ins[ins.length - 1]?.focus();
+};
+$('twLogin').value = S.twLogin || '';
+$('twLogin').oninput = e => { S.twLogin = e.target.value.trim().replace(/^@/, '').toLowerCase(); salva(); };
+$('riquadroCmd').checked = !!S.comandiRiquadro;
+$('riquadroCmd').onchange = e => { S.comandiRiquadro = e.target.checked; salva(); };
+
+// ---------- RUOTA DELLA FORTUNA (svgRuota è identica in overlay.html) ----------
+const COLORI_RUOTA = ['#9b6dff', '#e8dcff', '#7a4fe0', '#c9a7ff', '#5b34b0', '#f1e8ff'];
+function coloreSpicchio(i, n){
+  let k = i % COLORI_RUOTA.length;
+  if (i === n - 1 && n > 1 && k === 0) k = 2;          // l'ultimo non uguale al primo
+  return COLORI_RUOTA[k];
+}
+function chiaro(hex){ const n = parseInt(hex.slice(1), 16); return ((n >> 16) * .299 + ((n >> 8) & 255) * .587 + (n & 255) * .114) > 160; }
+function svgRuota(spicchi, colori){
+  const n = spicchi.length, c = 100, r = 96;
+  const escS = t => String(t).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+  let out = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><circle cx="${c}" cy="${c}" r="${r + 3}" fill="#2a1a40"/>`;
+  for (let i = 0; i < n; i++){
+    const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2;
+    const col = (colori && /^#[0-9a-f]{6}$/i.test(colori[i] || '')) ? colori[i] : coloreSpicchio(i, n);
+    if (n === 1) out += `<circle cx="${c}" cy="${c}" r="${r}" fill="${col}"/>`;
+    else {
+      const x0 = c + r * Math.cos(a0), y0 = c + r * Math.sin(a0), x1 = c + r * Math.cos(a1), y1 = c + r * Math.sin(a1);
+      out += `<path d="M${c},${c} L${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 ${(a1 - a0) > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="${col}" stroke="#2a1a40" stroke-width=".8"/>`;
+    }
+    let t = String(spicchi[i] || ''); if (t.length > 22) t = t.slice(0, 21) + '…';
+    const fs = Math.max(4.5, Math.min(13, 150 / n, 105 / Math.max(4, t.length)));
+    const mid = ((i + .5) / n) * 360 - 90;
+      const giu = mid > 90 && mid < 270;                       // metà sinistra: giro il testo per leggerlo dritto
+    out += `<text x="${(giu ? c - r * .58 : c + r * .58).toFixed(2)}" y="${c}" transform="rotate(${(giu ? mid - 180 : mid).toFixed(2)} ${c} ${c})" text-anchor="middle" dominant-baseline="central"
+      font-family="Quicksand,system-ui,sans-serif" font-weight="700" font-size="${fs.toFixed(1)}" fill="${chiaro(col) ? '#2a1a40' : '#ffffff'}">${escS(t)}</text>`;
+  }
+  out += `<circle cx="${c}" cy="${c}" r="13" fill="#fff" stroke="#9b6dff" stroke-width="3"/><circle cx="${c}" cy="${c}" r="5" fill="#9b6dff"/></svg>`;
+  return out;
+}
+// estrazione casuale uniforme
+function casuale(n){ const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] % n; }
+
+function disegnaRuota(){
+  const ru = S.ruota;
+  $('ruAttiva').checked = ru.attiva !== false;
+  $('ruOpzioni').style.opacity = ru.attiva !== false ? 1 : .45;
+  $('ruNum').value = ru.spicchi.length;
+  const box = $('ruSpicchi'); box.innerHTML = '';
+  ru.spicchi.forEach((t, i) => {
+    const riga = document.createElement('div'); riga.className = 'spicchioRiga';
+    const col = document.createElement('label'); col.className = 'num'; col.title = 'Colore dello spicchio ' + (i + 1);
+    const colore = ru.colori[i] || coloreSpicchio(i, ru.spicchi.length);
+    const picker = document.createElement('input'); picker.type = 'color'; picker.value = colore;
+    const aggNum = v => { col.style.background = v; col.style.color = chiaro(v) ? '#2a1a40' : '#fff'; };
+    col.append(String(i + 1), picker); aggNum(colore);
+    picker.oninput = () => { ru.colori[i] = picker.value; aggNum(picker.value); anteprimaRuota(); salva(); };
+    const inp = document.createElement('input'); inp.type = 'text'; inp.value = t; inp.placeholder = 'Testo dello spicchio ' + (i + 1);
+    inp.oninput = () => { ru.spicchi[i] = inp.value; anteprimaRuota(); salva(); };
+    riga.append(col, inp); box.appendChild(riga);
+  });
+  const imgBox = $('ruImgBox'); imgBox.innerHTML = '';
+  imgBox.append(selectAudio(ru.img || '', v => { ru.img = v; anteprimaRuota(); salva(); }, 'Ruota della fortuna', 'anim'));
+  $('ruSuonoGiro').innerHTML = ''; $('ruSuonoFine').innerHTML = '';
+  const r1 = document.createElement('div'); r1.className = 'cmdRiga';
+  r1.append(selectAudio(ru.suonoGiro || '', v => { ru.suonoGiro = v; salva(); }, 'ruota che gira'), bottonePlay(() => ru.suonoGiro));
+  r1.style.gridTemplateColumns = '1fr auto';
+  const r2 = document.createElement('div'); r2.className = 'cmdRiga';
+  r2.append(selectAudio(ru.suonoFine || '', v => { ru.suonoFine = v; salva(); }, 'risultato della ruota'), bottonePlay(() => ru.suonoFine));
+  r2.style.gridTemplateColumns = '1fr auto';
+  $('ruSuonoGiro').append(r1); $('ruSuonoFine').append(r2);
+  anteprimaRuota();
+}
+let giroAnteprima = 0;
+function anteprimaRuota(){
+  const a = $('ruAnteprima');
+  if (S.ruota.img){
+    a.innerHTML = '';
+    const el = document.createElement(VIDEO_RE.test(S.ruota.img) ? 'video' : 'img');
+    if (el.tagName === 'VIDEO'){ el.muted = true; el.playsInline = true; el.autoplay = true; el.loop = true; }
+    el.src = encodeURIComponent(S.ruota.img); a.append(el);
+  } else a.innerHTML = svgRuota(S.ruota.spicchi, S.ruota.colori);
+}
+$('ruAttiva').onchange = e => { S.ruota.attiva = e.target.checked; $('ruOpzioni').style.opacity = e.target.checked ? 1 : .45; salva(); };
+$('ruNum').onchange = e => {
+  const n = Math.max(2, Math.min(24, Math.round(Number(e.target.value) || 2)));
+  if (Number(e.target.value) > 24) alert('Al massimo 24 spicchi.');
+  e.target.value = n;
+  const sp = S.ruota.spicchi;
+  if (n === sp.length) return;          // niente da cambiare: non ridisegno (non perdo quello che stai scrivendo)
+  while (sp.length < n) sp.push('Premio ' + (sp.length + 1));
+  sp.length = n;
+  if (S.ruota.colori.length > n) S.ruota.colori.length = n;
+  disegnaRuota(); salva();
+};
+$('ruProva').onclick = () => {
+  const n = S.ruota.spicchi.length, i = casuale(n), passo = 360 / n;
+  const salto = (passo * .8) * (Math.random() - .5);
+  giroAnteprima += 360 * 4 + (360 - ((giroAnteprima % 360) + (i + .5) * passo) % 360) + salto;
+  $('ruEsito').textContent = '';
+  $('ruAnteprima').style.transform = `rotate(${giroAnteprima}deg)`;
+  clearTimeout($('ruProva')._t);
+  $('ruProva')._t = setTimeout(() => { $('ruEsito').textContent = '➡️ È uscito: ' + (S.ruota.spicchi[i] || '—'); }, 4100);
+};
+$('ruCmd').value = S.ruota.comando || '';
+$('ruCmd').oninput = e => { S.ruota.comando = e.target.value; salva(); };
+$('ruCmd').onblur = e => { S.ruota.comando = normCmd(e.target.value); e.target.value = S.ruota.comando; salva(); };
+$('ruChi').replaceWith(Object.assign(selectChi(S.ruota.chi, v => { S.ruota.chi = v; salva(); }), { id: 'ruChi' }));
+$('ruCd').value = S.ruota.cd;
+$('ruCd').oninput = e => { S.ruota.cd = Math.max(0, Number(e.target.value) || 0); salva(); };
+$('ruCmdPremi').value = S.ruota.cmdPremi || '';
+$('ruCmdPremi').oninput = e => { S.ruota.cmdPremi = e.target.value; salva(); };
+$('ruCmdPremi').onblur = e => { S.ruota.cmdPremi = normCmd(e.target.value); e.target.value = S.ruota.cmdPremi; salva(); };
+$('ruChiPremi').replaceWith(Object.assign(selectChi(S.ruota.chiPremi, v => { S.ruota.chiPremi = v; salva(); }), { id: 'ruChiPremi' }));
+$('ruPremio').value = S.ruota.premio || '';
+$('ruPremio').oninput = e => { S.ruota.premio = e.target.value; salva(); };
+$('ruDurata').value = S.ruota.durata; $('ruDurataV').textContent = S.ruota.durata;
+$('ruDurata').oninput = e => { S.ruota.durata = Number(e.target.value); $('ruDurataV').textContent = e.target.value; salva(); };
+$('ruResta').value = S.ruota.resta; $('ruRestaV').textContent = S.ruota.resta;
+$('ruResta').oninput = e => { S.ruota.resta = Number(e.target.value); $('ruRestaV').textContent = e.target.value; salva(); };
+$('ruVoce').checked = !!S.ruota.voce;
+$('ruVoce').onchange = e => { S.ruota.voce = e.target.checked; salva(); };
+
+// ---------- ALERT FISSI ----------
+function disegnaFissi(){
+  const box = $('listaFissi'); box.innerHTML = '';
+  Object.keys(NOMI).forEach(k => {
+    const blocco = document.createElement('div'); blocco.className = 'alertBox';
+    const lab = document.createElement('div'); lab.className = 'titoloAlert'; lab.textContent = NOMI[k];
+    const riga = document.createElement('div'); riga.className = 'riga2';
+    riga.append(selectAudio(S.suoni[k], v => { S.suoni[k] = v; salva(); }, NOMI[k]), bottonePlay(() => S.suoni[k]));
+    const riga2 = document.createElement('div'); riga2.className = 'riga2';
+    const anim = selectAudio(S.immagini[k], v => { S.immagini[k] = v; salva(); }, NOMI[k], 'anim');
+    anim.style.gridColumn = '1 / -1';
+    riga2.append(anim);
+    blocco.append(lab, riga, riga2);
+    box.appendChild(blocco);
+  });
+}
+const att = $('attivi');
+Object.keys(NOMI).forEach(k => {
+  const l = document.createElement('label');
+  l.innerHTML = `<input type="checkbox"> ${NOMI[k].replace(' (suono base)','')}`;
+  const c = l.querySelector('input'); c.checked = S.attivi[k] !== false;
+  c.onchange = () => { S.attivi[k] = c.checked; salva(); };
+  att.appendChild(l);
+});
+
+// ---------- KICK E ASPETTO ----------
+$('kickCh').value = S.kickChannelId || '';
+$('kickRoom').value = S.kickChatroomId || '';
+$('kickCh').oninput = e => { S.kickChannelId = Number(e.target.value) || 0; salva(); };
+$('kickRoom').oninput = e => { S.kickChatroomId = Number(e.target.value) || 0; salva(); };
+$('posizione').value = S.posizione;
+$('posizione').onchange = e => { S.posizione = e.target.value; salva(); };
+$('durata').value = S.durataAlertSecondi; $('durataV').textContent = S.durataAlertSecondi;
+$('durata').oninput = e => { S.durataAlertSecondi = Number(e.target.value); $('durataV').textContent = e.target.value; salva(); };
+$('volume').value = Math.round(S.volume*100); $('volumeV').textContent = Math.round(S.volume*100);
+$('volume').oninput = e => { S.volume = Number(e.target.value)/100; $('volumeV').textContent = e.target.value; if (player) player.volume = S.volume; salva(); };
+
+// ---------- VOCE BITS (stesse funzioni da usare in overlay.html) ----------
+// toglie emote dei bits, link, parole vietate, lettere ripetute; taglia alla lunghezza massima
+function pulisciTTS(testo, cfg){
+  let t = ' ' + (testo || '') + ' ';
+  t = t.replace(/https?:\/\/\S+|www\.\S+/gi, ' ');
+  t = t.replace(/(^|\s)[a-z]+\d+(?=\s)/gi, ' ');           // Cheer100, Kappa50, …
+  String(cfg.ttsVietate || '').split(',').map(p => p.trim()).filter(Boolean).forEach(p => {
+    t = t.replace(new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), ' ');
+  });
+  t = t.replace(/(.)\1{3,}/g, '$1$1$1');                   // "!!!!!!!" → "!!!"
+  t = t.replace(/\s+/g, ' ').trim();
+  const max = Number(cfg.ttsMax) || 150;
+  if (t.length > max) t = t.slice(0, max).replace(/\s\S*$/, '') + '…';
+  return t;
+}
+// costruisce la frase finale (null = non leggere)
+function fraseBits(nome, bits, messaggio, cfg){
+  if (!cfg.ttsBits || Number(bits) < (Number(cfg.ttsMin) || 1)) return null;
+  const msg = pulisciTTS(messaggio, cfg);
+  const intro = cfg.ttsNome ? `${nome || 'Anonimo'} ha mandato ${bits} bits` : '';
+  const f = [intro, msg].filter(Boolean).join(': ');
+  return f.slice(0, 200) || null;                          // Google accetta max ~200 caratteri
+}
+// parla e risolve la Promise quando ha finito (così la coda aspetta la fine della voce)
+function parla(frase, cfg){
+  return new Promise(fatto => {
+    if (!frase) return fatto();
+    let finito = false;
+    const fine = () => { if (!finito){ finito = true; fatto(); } };
+    setTimeout(fine, 30000);                                // sicurezza: mai bloccare la coda
+    let usataPhone = false;
+    const vocePhone = () => {
+      if (usataPhone || finito) return; usataPhone = true;
+      if (!('speechSynthesis' in window)) return fine();
+      setTimeout(fine, Math.max(5, frase.length / 8 / (Number(cfg.ttsVel) || 1)) * 1000);
+      const u = new SpeechSynthesisUtterance(frase);
+      u.lang = 'it-IT'; u.rate = Number(cfg.ttsVel) || 1; u.volume = cfg.volume ?? 0.8;
+      const v = speechSynthesis.getVoices().find(v => /^it/i.test(v.lang)); if (v) u.voice = v;
+      u.onend = fine; u.onerror = fine;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    };
+    if (cfg.ttsMotore === 'telefono') return vocePhone();
+    const a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=it&q=' + encodeURIComponent(frase));
+    a.volume = cfg.volume ?? 0.8;
+    a.playbackRate = Number(cfg.ttsVel) || 1;
+    a.onended = fine;
+    a.onerror = vocePhone;                                   // Google non risponde → voce del telefono
+    a.play().catch(vocePhone);
+  });
+}
+
+$('ttsBits').checked = S.ttsBits !== false;
+const aggTTS = () => { $('ttsOpzioni').style.opacity = S.ttsBits ? 1 : .45; };
+$('ttsBits').onchange = e => { S.ttsBits = e.target.checked; aggTTS(); salva(); };
+aggTTS();
+$('ttsMin').value = S.ttsMin;
+$('ttsMin').oninput = e => { S.ttsMin = Math.max(1, Number(e.target.value) || 1); salva(); };
+$('ttsMotore').value = S.ttsMotore;
+$('ttsMotore').onchange = e => { S.ttsMotore = e.target.value; salva(); };
+$('ttsNome').checked = S.ttsNome !== false;
+$('ttsNome').onchange = e => { S.ttsNome = e.target.checked; salva(); };
+$('ttsVel').value = S.ttsVel; $('ttsVelV').textContent = S.ttsVel;
+$('ttsVel').oninput = e => { S.ttsVel = Number(e.target.value); $('ttsVelV').textContent = e.target.value; salva(); };
+$('ttsMax').value = S.ttsMax; $('ttsMaxV').textContent = S.ttsMax;
+$('ttsMax').oninput = e => { S.ttsMax = Number(e.target.value); $('ttsMaxV').textContent = e.target.value; salva(); };
+$('ttsVietate').value = S.ttsVietate;
+$('ttsVietate').oninput = e => { S.ttsVietate = e.target.value; salva(); };
+$('ttsAscolta').onclick = () => {
+  fermaAscolto(); if ('speechSynthesis' in window) speechSynthesis.cancel();
+  const f = fraseBits('Mario', Math.max(100, Number(S.ttsMin) || 1), $('ttsProva').value, { ...S, ttsBits: true });
+  $('ttsLetto').textContent = f ? 'Legge: “' + f + '”' : 'Non c\'è niente da leggere.';
+  parla(f, S);
+};
+
+// ---------- CODA ----------
+$('pausaCoda').value = S.pausaCoda; $('pausaCodaV').textContent = S.pausaCoda;
+$('pausaCoda').oninput = e => { S.pausaCoda = Number(e.target.value); $('pausaCodaV').textContent = e.target.value; salva(); };
+
+// ---------- PROVA ----------
+Object.keys(NOMI).forEach(k => {
+  $('pulsantiProva').appendChild(bottone(NOMI[k].replace(' (suono base)',''), 'sec', () => $('prev').contentWindow.postMessage({ tipoTest:k }, '*')));
+});
+$('pulsantiProva').appendChild(bottone('💬 Comando', 'sec', () => {
+  const c = S.comandi.find(x => normCmd(x.c));
+  if (!c){ alert('Prima aggiungi un comando nella sezione “Comandi chat”.'); return; }
+  $('prev').contentWindow.postMessage({ chatTest: { testo: normCmd(c.c), nome: 'ViewerDiProva', livello: 'streamer' } }, '*');
+}));
+$('pulsantiProva').appendChild(bottone('🎡 Ruota', 'sec', () => $('prev').contentWindow.postMessage({ tipoTest: 'ruota' }, '*')));
+// manda 3 alert tutti insieme: con la coda attiva devono uscire uno dopo l'altro
+$('pulsantiProva').appendChild(bottone('🔁 Prova la coda (3 insieme)', '', () => {
+  ['follow','sub','raid'].forEach(k => $('prev').contentWindow.postMessage({ tipoTest:k }, '*'));
+}));
+
+// ---------- COPIA ----------
+function copia(testo, conferma){
+  const ok = () => alert(conferma || 'Copiato ✔');
+  if (navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(testo).then(ok, () => fallback()); }
+  else fallback();
+  function fallback(){
+    const t = document.createElement('textarea'); t.value = testo; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); ok(); } catch { prompt('Copia questo testo:', testo); }
+    t.remove();
+  }
+}
+$('copiaLink').onclick = () => {
+  if (!token && !S.kickChannelId){ alert('Prima collega Twitch o inserisci i numeri di Kick.'); return; }
+  const l = linkOverlay(false); ultimoLinkCopiato = l; mem.set('ultimoLink', l);
+  copia(l, 'Link copiato ✔ Incollalo in Moblin (widget Browser).\n\nNon mostrarlo in live: contiene la tua chiave Twitch.');
+  salva();
+};
+$('copiaDebug').onclick = () => copia(linkOverlay(true), 'Link diagnostica copiato ✔ Mostra un riquadro con tutto quello che arriva. Usalo solo per le prove.');
+
+// ---------- IMPORTA DA UN VECCHIO LINK ----------
+$('importaVai').onclick = () => {
+  const v = $('importaLink').value.trim();
+  const h = new URLSearchParams((v.split('#')[1] || ''));
+  const c = h.get('c');
+  if (!c){ alert('Questo non sembra un link dell\'overlay: deve contenere “overlay.html#c=…”.'); return; }
+  let U;
+  try {
+    U = JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/')))));
+  } catch { alert('Non riesco a leggere le impostazioni da questo link.'); return; }
+  const semplici = ['kickChannelId', 'kickChatroomId', 'durataAlertSecondi', 'volume', 'posizione', 'riscattabiliConRiquadro',
+    'pausaCoda', 'ttsBits', 'ttsMin', 'ttsMotore', 'ttsNome', 'ttsVel', 'ttsMax', 'ttsVietate', 'twLogin', 'comandiRiquadro'];
+  semplici.forEach(k => { if (U[k] !== undefined) S[k] = U[k]; });
+  if (U.suoni) S.suoni = { ...S.suoni, ...U.suoni };
+  if (U.attivi) S.attivi = { ...S.attivi, ...U.attivi };
+  if (U.immagini) S.immagini = { ...S.immagini, ...U.immagini };
+  if (U.riscattabili && typeof U.riscattabili === 'object'){
+    const img = U.riscattabiliImg || {};
+    S.riscattabili = Object.entries(U.riscattabili).map(([nome, file]) => ({ nome, file: file || '', img: img[nome] || '' }));
+  }
+  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30 }));
+  if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
+  const tw = h.get('tw');
+  if (tw) mem.set('twToken', tw);
+  mem.set('impostazioni', JSON.stringify(S));
+  mem.del('ultimoLink');
+  alert('Impostazioni importate ✔' + (tw ? '\nAnche Twitch è collegata.' : '') + '\n\nLa pagina si ricarica: poi premi “Copia link” e mettilo in Moblin.');
+  location.reload();
+};
+
+// ---------- AVVIO ----------
+disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); salva();
+avviaGitHub();
+controllaTwitch();
+</script>
+</body>
+</html>
