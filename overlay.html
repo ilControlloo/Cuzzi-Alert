@@ -78,6 +78,8 @@
   .ruotaWrap.fine .disco{animation:pulsa .6s ease-in-out 3}
   @keyframes pulsa{50%{box-shadow:0 0 2.4em rgba(232,220,255,1),0 0 0 .35em #fff}}
   .ruotaBox .alert{min-width:min(18em,80vw)}
+  .ruotaWrap .animSpicchio{position:absolute;inset:8%;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .ruotaWrap .animSpicchio .media{max-width:100%;max-height:100%}
 
   #debug{position:fixed;left:8px;bottom:8px;max-width:60vw;max-height:40vh;overflow:auto;
     font:12px/1.35 ui-monospace,monospace;color:#e8dcff;background:rgba(0,0,0,.7);
@@ -470,9 +472,21 @@
     await attendi(durata * 1000 + 150);
     if (giro){ giro.pause(); giro = null; }
 
-    // risultato
+    // risultato: suono/animazione dello spicchio uscito (cercato per testo), altrimenti il suono generico
     wrap.classList.add('fine');
-    const fine = avviaSuono(ru.suonoFine);
+    const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const j = (ru.spicchi || []).findIndex(x => norm(x) === norm(spicchi[scelto]));
+    const sSp = j >= 0 ? ((ru.suoniSpicchi || [])[j] || '') : '';
+    const aSp = j >= 0 ? ((ru.animSpicchi || [])[j] || '') : '';
+    const videoConAudio = !sSp && aSp && VIDEO_RE.test(aSp);       // video senza suono scelto → si sente il video
+    const fine = avviaSuono(videoConAudio ? aSp : (sSp || ru.suonoFine));
+    let animEl = null;
+    if (aSp){
+      animEl = document.createElement('div'); animEl.className = 'animSpicchio';
+      const m = videoConAudio ? fine.video : creaAnim(aSp);
+      if (m){ m.style.display = videoConAudio ? m.style.display : ''; animEl.appendChild(m); wrap.appendChild(animEl); }
+    }
+    if (sSp || aSp) log('Ruota: spicchio con', [sSp, aSp].filter(Boolean).join(' + '));
     const el = document.createElement('div'); el.className = 'alert';
     el.innerHTML = `${a.piattaforma ? `<span class="piattaforma">${esc(a.piattaforma)}</span>` : ''}${GEMMA}
       <div class="testo"><span class="titolo">Ruota della fortuna</span><span class="nome">${esc(spicchi[scelto])}</span>
@@ -480,7 +494,9 @@
     box.append(el);
     const voce = (async () => { await fine.fine; if (ru.voce) await parla('È uscito: ' + spicchi[scelto], C); })();
     await Promise.all([attendi(Math.max(2, Number(ru.resta) || 6) * 1000), voce]);
-    box.classList.add('esce'); await attendi(450); box.remove();
+    box.classList.add('esce'); await attendi(450);
+    if (animEl){ const m = animEl.firstChild; if (m && m.pause) m.pause(); }
+    box.remove();
   }
 
   // ---------------- COMANDI IN CHAT ----------------
