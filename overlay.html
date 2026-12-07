@@ -120,6 +120,7 @@
 })();
 </script>
 <script>
+const VERSIONE = '2026-12-07b';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -820,7 +821,29 @@
     }
   }
 
-  if (!ANTEPRIMA){ twitchStart(); kickStart(); avviaChatTwitch(C.twLogin); }
+  // ---------------- AGGIORNAMENTO AUTOMATICO ----------------
+  // GitHub Pages fa tenere ai browser una copia vecchia per qualche minuto: controllo io se c'è una versione nuova
+  // e, quando non ci sono alert in corso, ricarico l'overlay con un indirizzo diverso (così non usa la copia vecchia).
+  const RE_VER = new RegExp('const VERSIONE' + " = '([^']+)'");
+  async function controllaAggiornamenti(){
+    try {
+      const r = await fetch(location.pathname + '?controllo=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const m = (await r.text()).match(RE_VER);
+      if (m && m[1] !== VERSIONE){
+        log('Overlay: trovata la versione nuova ' + m[1] + ', la carico appena finiscono gli alert');
+        const vai = () => { if (occupato || coda.length) return setTimeout(vai, 2000);
+          location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash); };
+        vai();
+      }
+    } catch {}
+  }
+  log('Overlay versione ' + VERSIONE);
+  if (!ANTEPRIMA){
+    twitchStart(); kickStart(); avviaChatTwitch(C.twLogin);
+    setTimeout(controllaAggiornamenti, 10000);
+    setInterval(controllaAggiornamenti, 2 * 60 * 1000);
+  }
 })();
 </script>
 </body>

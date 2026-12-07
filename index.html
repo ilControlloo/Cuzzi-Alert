@@ -89,6 +89,7 @@
 <body>
 <main>
   <h1>Alert CUZZI00 💎</h1>
+  <p class="aiuto" id="versioneTesto" style="margin:0"></p>
   <p class="aiuto">Tutto si imposta da questa pagina e viene salvato in automatico su questo dispositivo.
     Quando hai finito, premi <b>Copia link</b> in basso e incollalo in Moblin.</p>
 
@@ -341,6 +342,7 @@
 </div>
 
 <script>
+const VERSIONE = '2026-12-07b';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -419,13 +421,15 @@ function linkOverlay(debug){
   let h = 'c=' + b64url(perOverlay());
   if (token) h += '&tw=' + token;
   if (debug) h += '&debug=1';
-  return redirect + 'overlay.html#' + h;
+  // ?v= cambia a ogni versione: Moblin non può usare una copia vecchia dell'overlay
+  return redirect + 'overlay.html?v=' + encodeURIComponent(VERSIONE) + '#' + h;
 }
 let timerAnteprima;
 function salva(){
   mem.set('impostazioni', JSON.stringify(S));
   const msg = $('linkMsg');
-  if (ultimoLinkCopiato && ultimoLinkCopiato !== linkOverlay(false)){
+  // confronto solo le impostazioni (dopo il #): un cambio di versione non richiede di ricopiare il link
+  if (ultimoLinkCopiato && ultimoLinkCopiato.split('#')[1] !== linkOverlay(false).split('#')[1]){
     msg.innerHTML = '<span class="avviso">⚠️ Hai fatto modifiche: copia di nuovo il link e aggiornalo in Moblin.</span>';
   } else if (!token && !S.kickChannelId){
     msg.textContent = 'Collega Twitch o inserisci i numeri di Kick.';
@@ -824,7 +828,7 @@ $('fileAudio').onchange = async e => {
     const st = $('audioStato');
     const testo = (attesa) => `✔ Caricat${scelti.length > 1 ? 'i' : 'o'} su GitHub: <b>${nomi.map(esc).join(', ')}</b><br>` + attesa +
       (nomiPagine.includes('index.html') ? '<br>🔄 Tra un minuto ricarica questa pagina per usare la nuova versione delle impostazioni.' : '') +
-      (nomiPagine.includes('overlay.html') ? '<br>🔄 Tra un minuto, in Moblin, spegni e riaccendi il widget Browser per caricare il nuovo overlay.' : '');
+      (nomiPagine.includes('overlay.html') ? '<br>🔄 L\'overlay in Moblin si aggiorna da solo entro qualche minuto (non serve ricopiare il link).' : '');
     st.className = 'ok';
     st.innerHTML = testo('⏳ GitHub li sta pubblicando (di solito circa un minuto). Puoi già sceglierli.');
     aspettaPubblicazione(nuoviMedia[0], ok => {
@@ -1371,10 +1375,31 @@ $('importaVai').onclick = () => {
   location.reload();
 };
 
+// ---------- AGGIORNAMENTI ----------
+// se sul sito c'è una versione nuova (GitHub Pages può far vedere quella vecchia per qualche minuto) lo dico e la carico al tocco
+const RE_VER = new RegExp('const VERSIONE' + " = '([^']+)'");
+async function controllaAggiornamenti(){
+  const nuova = async (file) => {
+    try { const r = await fetch(file + '?controllo=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null;
+          const m = (await r.text()).match(RE_VER); return m ? m[1] : null; } catch { return null; }
+  };
+  const vi = await nuova(location.pathname.replace(/[^/]*$/, '') + 'index.html');
+  const vo = await nuova(location.pathname.replace(/[^/]*$/, '') + 'overlay.html');
+  let box = $('avvisoVersione');
+  if (vi && vi !== VERSIONE){
+    if (!box){ box = document.createElement('div'); box.id = 'avvisoVersione'; box.className = 'avviso'; box.style.margin = '10px 0'; document.querySelector('main').prepend(box); }
+    box.innerHTML = `🆕 È disponibile una versione nuova di questa pagina (${esc(vi)}). <button type="button" class="piccolo">Aggiorna ora</button>`;
+    box.querySelector('button').onclick = () => location.replace(location.pathname + '?v=' + encodeURIComponent(vi) + location.hash);
+  } else if (box) box.remove();
+  $('versioneTesto').textContent = 'Versione pagina ' + VERSIONE + (vo ? ' · overlay sul sito ' + vo : '');
+}
+
 // ---------- AVVIO ----------
 disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); salva();
 avviaGitHub();
 controllaTwitch();
+controllaAggiornamenti();
+setInterval(controllaAggiornamenti, 2 * 60 * 1000);
 </script>
 </body>
 </html>
