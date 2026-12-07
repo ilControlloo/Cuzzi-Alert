@@ -176,7 +176,9 @@
   <div class="card">
     <h2>🎁 Riscattabili</h2>
     <p class="aiuto">Scrivi il nome del premio <b>uguale</b> a come appare su Twitch/Kick e scegli il suono.
-      Sotto puoi scegliere anche un'animazione (GIF o video) solo per quel premio. Con ▶ ascolti il suono, con ✕ elimini la riga.</p>
+      Sotto puoi scegliere anche un'animazione (GIF o video) solo per quel premio. Con ▶ ascolti il suono, con ✕ elimini la riga.<br>
+      🎬 Vuoi sentire l'<b>audio di un video</b>? Metti il video come animazione e lascia il suono su “— nessun suono —”
+      (se scegli anche un suono, il video parte muto per non sovrapporre due audio).</p>
     <div id="listaRisc"></div>
     <button id="aggiungiRisc">＋ Aggiungi riscattabile</button>
     <button id="importaTwitch" class="sec">⬇️ Importa premi da Twitch</button>
@@ -510,7 +512,8 @@ const AUDIO_RE = /\.(mp3|wav|ogg|m4a|aac)$/i;
 const ANIM_RE = /\.(gif|webp|png|apng|webm|mp4|mov)$/i;
 const VIDEO_RE = /\.(webm|mp4|mov)$/i;
 const MEDIA_RE = /\.(mp3|wav|ogg|m4a|aac|gif|webp|png|apng|webm|mp4|mov)$/i;
-const fileAudio = () => audioFiles.filter(f => AUDIO_RE.test(f));
+// tra i suoni compaiono anche i video mp4/mov: si sente il loro audio
+const fileAudio = () => audioFiles.filter(f => AUDIO_RE.test(f) || /\.(mp4|mov)$/i.test(f));
 const fileAnim = () => audioFiles.filter(f => ANIM_RE.test(f));
 let ghToken = mem.get('ghToken');
 let ghOk = false;            // chiave verificata
@@ -586,13 +589,31 @@ function base64(buf){
 }
 
 // "Suono Raid!.MP3" → "suono-raid.mp3"
-function nomeFile(n){
-  const ext = (n.match(/\.[a-z0-9]+$/i) || ['.mp3'])[0].toLowerCase();
+const ALIAS_EXT = { '.m4v': '.mp4', '.mpeg4': '.mp4', '.mpg4': '.mp4', '.mp4v': '.mp4', '.mp4a': '.m4a', '.qt': '.mov', '.mpga': '.mp3' };
+// "Suono Raid!.MP3" → "suono-raid.mp3" · null se il formato non è supportato
+function nomeFile(n, soloAudio = false){
+  let ext = (n.match(/\.[a-z0-9]+$/i) || [''])[0].toLowerCase();
+  ext = ALIAS_EXT[ext] || ext;
+  if (soloAudio && ext === '.mp4') ext = '.m4a';           // MPEG-4 con solo audio → .m4a (va tra i suoni)
+  if (!MEDIA_RE.test(ext)) return null;
   let base = n.slice(0, n.length - (n.match(/\.[a-z0-9]+$/i) || [''])[0].length)
-    .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   if (!base) base = 'suono-' + Date.now();
-  return base + (MEDIA_RE.test(ext) ? ext : '.mp3');
+  return base + ext;
+}
+// un MPEG-4 ha davvero un'immagine o è solo audio?
+function eSoloAudio(file){
+  return new Promise(res => {
+    const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true;
+    const u = URL.createObjectURL(file);
+    let fatto = false;
+    const fine = x => { if (fatto) return; fatto = true; URL.revokeObjectURL(u); res(x); };
+    v.onloadedmetadata = () => fine(v.videoWidth === 0);
+    v.onerror = () => fine(/^audio\//.test(file.type));
+    setTimeout(() => fine(/^audio\//.test(file.type)), 5000);
+    v.src = u;
+  });
 }
 
 // Applica una modifica ai file del sito con UN solo commit.
@@ -771,7 +792,20 @@ $('fileAudio').onchange = async e => {
   const troppoGrandi = scelti.filter(f => f.size > 40 * 1024 * 1024);
   if (troppoGrandi.length){ alert('Questi file sono troppo grandi (max 40 MB): ' + troppoGrandi.map(f => f.name).join(', ')); return; }
   let ip = 0;
-  const nomi = scelti.map(f => pagine.includes(f) ? nomiPagine[ip++] : nomeFile(f.name));
+  const nomi = [];
+  for (const f of scelti){
+    if (pagine.includes(f)){ nomi.push(nomiPagine[ip++]); continue; }
+    const ext = ((f.name.match(/\.[a-z0-9]+$/i) || [''])[0]).toLowerCase();
+    const mp4 = /^\.(mp4|m4v|mpeg4|mpg4|mp4v)$/.test(ext) || (!ext && /mp4/.test(f.type));
+    nomi.push(nomeFile(f.name || ('file' + (/^audio\//.test(f.type) ? '.m4a' : '.mp4')), mp4 ? await eSoloAudio(f) : false));
+  }
+  const nonSupportati = scelti.filter((f, i) => !nomi[i]).map(f => f.name);
+  if (nonSupportati.length){
+    alert('Questi file hanno un formato che non posso usare e li salto:\n' + nonSupportati.join('\n') +
+      '\n\nPer i suoni usa mp3 (o m4a), per le animazioni GIF, mp4 o mov.');
+    for (let i = scelti.length - 1; i >= 0; i--) if (!nomi[i]){ scelti.splice(i, 1); nomi.splice(i, 1); }
+    if (!scelti.length) return;
+  }
   if (nomiPagine.length && !confirm('Aggiorno ' + nomiPagine.join(' e ') + ' sul sito.\nSuoni e animazioni restano dove sono.\n\nContinuo?')) return;
   const sovrascritti = nomi.filter(n => audioFiles.includes(n));
   if (sovrascritti.length && !confirm('Esistono già e verranno sostituiti:\n' + sovrascritti.join('\n') + '\n\nContinuo?')) return;
@@ -780,9 +814,9 @@ $('fileAudio').onchange = async e => {
     await pubblica(async (digest, nuovi) => {
       for (let i = 0; i < scelti.length; i++){
         const buf = await scelti[i].arrayBuffer();
-        const sha = await sha1(buf);
-        digest['/' + nomi[i]] = sha;
-        nuovi[sha] = { path: '/' + nomi[i], blob: new Blob([buf]) };
+        const chiave = (await sha1(buf)) + ':' + nomi[i];   // unica anche se due file sono identici
+        digest['/' + nomi[i]] = chiave;
+        nuovi[chiave] = { path: '/' + nomi[i], blob: new Blob([buf]) };
       }
     }, `Preparo ${scelti.length} file…`);
     await caricaElencoAudio();

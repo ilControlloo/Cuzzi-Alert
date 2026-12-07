@@ -230,14 +230,15 @@
   //  fine   → si risolve quando il suono è DAVVERO finito (max 30 s): la coda aspetta questa
   // file video (webm, mp4, mov): si vedono sopra il riquadro, con il loro audio
   const VIDEO_RE = /\.(webm|mp4|mov)$/i;
-  function avviaSuono(file){
+  // comeVideo=true solo quando il video deve anche vedersi; altrimenti anche un mp4 si suona come audio
+  function avviaSuono(file, comeVideo = false){
     let risDurata, risFine;
     const durata = new Promise(r => risDurata = r);
     const fine = new Promise(r => risFine = r);
     if (!file){ risDurata(0); risFine(); return { durata, fine, video: null }; }
     const url = /^https?:/.test(file) ? file : encodeURIComponent(file);
     let au, video = null;
-    if (VIDEO_RE.test(file)){
+    if (comeVideo && VIDEO_RE.test(file)){
       au = video = document.createElement('video');
       video.className = 'media';
       video.playsInline = true; video.setAttribute('playsinline', ''); video.setAttribute('webkit-playsinline', '');
@@ -321,7 +322,7 @@
     const fileSuono = suonoPer(a), fileAnim = immaginePer(a);
     // video scelto come animazione e nessun suono → si sente l'audio del video
     const videoConAudio = !fileSuono && fileAnim && VIDEO_RE.test(fileAnim);
-    const audio = avviaSuono(videoConAudio ? fileAnim : fileSuono);
+    const audio = videoConAudio ? avviaSuono(fileAnim, true) : avviaSuono(fileSuono);
     const blocco = document.createElement('div');
     blocco.className = 'blocco';
     const anim = videoConAudio ? audio.video : (fileAnim ? creaAnim(fileAnim) : null);
@@ -479,7 +480,7 @@
     const sSp = j >= 0 ? ((ru.suoniSpicchi || [])[j] || '') : '';
     const aSp = j >= 0 ? ((ru.animSpicchi || [])[j] || '') : '';
     const videoConAudio = !sSp && aSp && VIDEO_RE.test(aSp);       // video senza suono scelto → si sente il video
-    const fine = avviaSuono(videoConAudio ? aSp : (sSp || ru.suonoFine));
+    const fine = videoConAudio ? avviaSuono(aSp, true) : avviaSuono(sSp || ru.suonoFine);
     let animEl = null;
     if (aSp){
       animEl = document.createElement('div'); animEl.className = 'animSpicchio';
