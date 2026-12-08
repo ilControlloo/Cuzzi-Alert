@@ -120,7 +120,6 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-07b';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -207,11 +206,11 @@ const VERSIONE = '2026-12-07b';
     return (C.immagini || {})[a.tipo] || '';
   }
   // crea l'animazione (muta, in loop) — le GIF ripartono sempre dall'inizio
-  function creaAnim(file, loop = true){
+  function creaAnim(file){
     const url = /^https?:/.test(file) ? file : encodeURIComponent(file);
     if (VIDEO_RE.test(file)){
       const v = document.createElement('video');
-      v.className = 'media'; v.muted = true; v.loop = loop; v.autoplay = true;
+      v.className = 'media'; v.muted = true; v.loop = true; v.autoplay = true;
       v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.setAttribute('muted', '');
       v.style.display = 'none';
       v.addEventListener('loadedmetadata', () => { if (v.videoWidth > 0) v.style.display = ''; });
@@ -231,15 +230,14 @@ const VERSIONE = '2026-12-07b';
   //  fine   → si risolve quando il suono è DAVVERO finito (max 30 s): la coda aspetta questa
   // file video (webm, mp4, mov): si vedono sopra il riquadro, con il loro audio
   const VIDEO_RE = /\.(webm|mp4|mov)$/i;
-  // comeVideo=true solo quando il video deve anche vedersi; altrimenti anche un mp4 si suona come audio
-  function avviaSuono(file, comeVideo = false){
+  function avviaSuono(file){
     let risDurata, risFine;
     const durata = new Promise(r => risDurata = r);
     const fine = new Promise(r => risFine = r);
     if (!file){ risDurata(0); risFine(); return { durata, fine, video: null }; }
     const url = /^https?:/.test(file) ? file : encodeURIComponent(file);
     let au, video = null;
-    if (comeVideo && VIDEO_RE.test(file)){
+    if (VIDEO_RE.test(file)){
       au = video = document.createElement('video');
       video.className = 'media';
       video.playsInline = true; video.setAttribute('playsinline', ''); video.setAttribute('webkit-playsinline', '');
@@ -260,7 +258,7 @@ const VERSIONE = '2026-12-07b';
       setTimeout(() => { clearInterval(t); risDurata(durataNota()); }, 1500);
     }).catch(e => { log('Riproduzione bloccata:', e.message); finito(); });
     setTimeout(finito, 30000); // sicurezza: un suono non blocca mai la coda
-    return { durata, fine, video, el: au };
+    return { durata, fine, video };
   }
 
   // ---------------- VOCE BITS (TTS) ----------------
@@ -320,25 +318,13 @@ const VERSIONE = '2026-12-07b';
   async function mostraAlert(a){
     log('MOSTRO', a.tipo, a.nome || '');
     if (a.tipo === 'ruota') return giraRuota(a);
-    let fileSuono = suonoPer(a), fileAnim = immaginePer(a);
-    // un video scelto come "suono" senza animazione: si vede anche, con il suo audio
-    if (fileSuono && VIDEO_RE.test(fileSuono) && !fileAnim){ fileAnim = fileSuono; fileSuono = ''; }
+    const fileSuono = suonoPer(a), fileAnim = immaginePer(a);
     // video scelto come animazione e nessun suono → si sente l'audio del video
     const videoConAudio = !fileSuono && fileAnim && VIDEO_RE.test(fileAnim);
-    // il video si vede sempre MUTO e il suo audio parte a parte come un suono normale:
-    // su iPhone un video che parte da solo CON audio può essere bloccato, muto no
     const audio = avviaSuono(videoConAudio ? fileAnim : fileSuono);
-    if (a.tipo === 'premio'){
-      const trovato = perPremio(C.riscattabili, a.premio) !== undefined || !!perPremio(C.riscattabiliImg, a.premio);
-      log('Riscattabile “' + (a.premio || '') + '”:', trovato ? 'trovato' : 'NON trovato tra quelli impostati (controlla il nome) → uso suono e animazione base',
-        '· suono:', (videoConAudio ? 'audio del video ' + fileAnim : fileSuono) || 'nessuno', '· animazione:', fileAnim || 'nessuna');
-    }
     const blocco = document.createElement('div');
     blocco.className = 'blocco';
-    const anim = fileAnim ? creaAnim(fileAnim, !videoConAudio) : null;
-    // se l'audio del video non parte come suono, provo a riattivare l'audio del video stesso
-    if (videoConAudio && anim && anim.tagName === 'VIDEO' && audio.el)
-      audio.el.addEventListener('error', () => { anim.muted = false; anim.currentTime = 0; anim.play().catch(() => { anim.muted = true; anim.play().catch(() => {}); }); });
+    const anim = videoConAudio ? audio.video : (fileAnim ? creaAnim(fileAnim) : null);
     if (anim) blocco.appendChild(anim);
     stage.appendChild(blocco);
     const durataAudio = await audio.durata;
@@ -490,18 +476,15 @@ const VERSIONE = '2026-12-07b';
     wrap.classList.add('fine');
     const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
     const j = (ru.spicchi || []).findIndex(x => norm(x) === norm(spicchi[scelto]));
-    let sSp = j >= 0 ? ((ru.suoniSpicchi || [])[j] || '') : '';
-    let aSp = j >= 0 ? ((ru.animSpicchi || [])[j] || '') : '';
-    if (sSp && VIDEO_RE.test(sSp) && !aSp){ aSp = sSp; sSp = ''; }
+    const sSp = j >= 0 ? ((ru.suoniSpicchi || [])[j] || '') : '';
+    const aSp = j >= 0 ? ((ru.animSpicchi || [])[j] || '') : '';
     const videoConAudio = !sSp && aSp && VIDEO_RE.test(aSp);       // video senza suono scelto → si sente il video
     const fine = avviaSuono(videoConAudio ? aSp : (sSp || ru.suonoFine));
     let animEl = null;
     if (aSp){
       animEl = document.createElement('div'); animEl.className = 'animSpicchio';
-      const m = creaAnim(aSp, !videoConAudio);
-      if (m){ animEl.appendChild(m); wrap.appendChild(animEl); }
-      if (videoConAudio && m && m.tagName === 'VIDEO' && fine.el)
-        fine.el.addEventListener('error', () => { m.muted = false; m.currentTime = 0; m.play().catch(() => { m.muted = true; m.play().catch(() => {}); }); });
+      const m = videoConAudio ? fine.video : creaAnim(aSp);
+      if (m){ m.style.display = videoConAudio ? m.style.display : ''; animEl.appendChild(m); wrap.appendChild(animEl); }
     }
     if (sSp || aSp) log('Ruota: spicchio con', [sSp, aSp].filter(Boolean).join(' + '));
     const el = document.createElement('div'); el.className = 'alert';
@@ -821,29 +804,7 @@ const VERSIONE = '2026-12-07b';
     }
   }
 
-  // ---------------- AGGIORNAMENTO AUTOMATICO ----------------
-  // GitHub Pages fa tenere ai browser una copia vecchia per qualche minuto: controllo io se c'è una versione nuova
-  // e, quando non ci sono alert in corso, ricarico l'overlay con un indirizzo diverso (così non usa la copia vecchia).
-  const RE_VER = new RegExp('const VERSIONE' + " = '([^']+)'");
-  async function controllaAggiornamenti(){
-    try {
-      const r = await fetch(location.pathname + '?controllo=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
-      const m = (await r.text()).match(RE_VER);
-      if (m && m[1] !== VERSIONE){
-        log('Overlay: trovata la versione nuova ' + m[1] + ', la carico appena finiscono gli alert');
-        const vai = () => { if (occupato || coda.length) return setTimeout(vai, 2000);
-          location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash); };
-        vai();
-      }
-    } catch {}
-  }
-  log('Overlay versione ' + VERSIONE);
-  if (!ANTEPRIMA){
-    twitchStart(); kickStart(); avviaChatTwitch(C.twLogin);
-    setTimeout(controllaAggiornamenti, 10000);
-    setInterval(controllaAggiornamenti, 2 * 60 * 1000);
-  }
+  if (!ANTEPRIMA){ twitchStart(); kickStart(); avviaChatTwitch(C.twLogin); }
 })();
 </script>
 </body>

@@ -89,7 +89,6 @@
 <body>
 <main>
   <h1>Alert CUZZI00 💎</h1>
-  <p class="aiuto" id="versioneTesto" style="margin:0"></p>
   <p class="aiuto">Tutto si imposta da questa pagina e viene salvato in automatico su questo dispositivo.
     Quando hai finito, premi <b>Copia link</b> in basso e incollalo in Moblin.</p>
 
@@ -177,9 +176,7 @@
   <div class="card">
     <h2>🎁 Riscattabili</h2>
     <p class="aiuto">Scrivi il nome del premio <b>uguale</b> a come appare su Twitch/Kick e scegli il suono.
-      Il primo pulsante è il 🎵 <b>suono</b>, quello sotto la 🎬 <b>GIF o video</b>. Con ▶ ascolti, con ✕ elimini la riga.<br>
-      🎬 Un <b>video</b> (mp4/mov) puoi metterlo in uno dei due: se è da solo si vede e si sente il suo audio.
-      Se scegli sia un suono sia un video, il video parte muto per non sovrapporre due audio.</p>
+      Sotto puoi scegliere anche un'animazione (GIF o video) solo per quel premio. Con ▶ ascolti il suono, con ✕ elimini la riga.</p>
     <div id="listaRisc"></div>
     <button id="aggiungiRisc">＋ Aggiungi riscattabile</button>
     <button id="importaTwitch" class="sec">⬇️ Importa premi da Twitch</button>
@@ -342,7 +339,6 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-07b';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -421,15 +417,13 @@ function linkOverlay(debug){
   let h = 'c=' + b64url(perOverlay());
   if (token) h += '&tw=' + token;
   if (debug) h += '&debug=1';
-  // ?v= cambia a ogni versione: Moblin non può usare una copia vecchia dell'overlay
-  return redirect + 'overlay.html?v=' + encodeURIComponent(VERSIONE) + '#' + h;
+  return redirect + 'overlay.html#' + h;
 }
 let timerAnteprima;
 function salva(){
   mem.set('impostazioni', JSON.stringify(S));
   const msg = $('linkMsg');
-  // confronto solo le impostazioni (dopo il #): un cambio di versione non richiede di ricopiare il link
-  if (ultimoLinkCopiato && ultimoLinkCopiato.split('#')[1] !== linkOverlay(false).split('#')[1]){
+  if (ultimoLinkCopiato && ultimoLinkCopiato !== linkOverlay(false)){
     msg.innerHTML = '<span class="avviso">⚠️ Hai fatto modifiche: copia di nuovo il link e aggiornalo in Moblin.</span>';
   } else if (!token && !S.kickChannelId){
     msg.textContent = 'Collega Twitch o inserisci i numeri di Kick.';
@@ -516,8 +510,7 @@ const AUDIO_RE = /\.(mp3|wav|ogg|m4a|aac)$/i;
 const ANIM_RE = /\.(gif|webp|png|apng|webm|mp4|mov)$/i;
 const VIDEO_RE = /\.(webm|mp4|mov)$/i;
 const MEDIA_RE = /\.(mp3|wav|ogg|m4a|aac|gif|webp|png|apng|webm|mp4|mov)$/i;
-// tra i suoni compaiono anche i video mp4/mov: si sente il loro audio
-const fileAudio = () => audioFiles.filter(f => AUDIO_RE.test(f) || /\.(mp4|mov)$/i.test(f));
+const fileAudio = () => audioFiles.filter(f => AUDIO_RE.test(f));
 const fileAnim = () => audioFiles.filter(f => ANIM_RE.test(f));
 let ghToken = mem.get('ghToken');
 let ghOk = false;            // chiave verificata
@@ -593,31 +586,13 @@ function base64(buf){
 }
 
 // "Suono Raid!.MP3" → "suono-raid.mp3"
-const ALIAS_EXT = { '.m4v': '.mp4', '.mpeg4': '.mp4', '.mpg4': '.mp4', '.mp4v': '.mp4', '.mp4a': '.m4a', '.qt': '.mov', '.mpga': '.mp3' };
-// "Suono Raid!.MP3" → "suono-raid.mp3" · null se il formato non è supportato
-function nomeFile(n, soloAudio = false){
-  let ext = (n.match(/\.[a-z0-9]+$/i) || [''])[0].toLowerCase();
-  ext = ALIAS_EXT[ext] || ext;
-  if (soloAudio && ext === '.mp4') ext = '.m4a';           // MPEG-4 con solo audio → .m4a (va tra i suoni)
-  if (!MEDIA_RE.test(ext)) return null;
+function nomeFile(n){
+  const ext = (n.match(/\.[a-z0-9]+$/i) || ['.mp3'])[0].toLowerCase();
   let base = n.slice(0, n.length - (n.match(/\.[a-z0-9]+$/i) || [''])[0].length)
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   if (!base) base = 'suono-' + Date.now();
-  return base + ext;
-}
-// un MPEG-4 ha davvero un'immagine o è solo audio?
-function eSoloAudio(file){
-  return new Promise(res => {
-    const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true;
-    const u = URL.createObjectURL(file);
-    let fatto = false;
-    const fine = x => { if (fatto) return; fatto = true; URL.revokeObjectURL(u); res(x); };
-    v.onloadedmetadata = () => fine(v.videoWidth === 0);
-    v.onerror = () => fine(/^audio\//.test(file.type));
-    setTimeout(() => fine(/^audio\//.test(file.type)), 5000);
-    v.src = u;
-  });
+  return base + (MEDIA_RE.test(ext) ? ext : '.mp3');
 }
 
 // Applica una modifica ai file del sito con UN solo commit.
@@ -796,20 +771,7 @@ $('fileAudio').onchange = async e => {
   const troppoGrandi = scelti.filter(f => f.size > 40 * 1024 * 1024);
   if (troppoGrandi.length){ alert('Questi file sono troppo grandi (max 40 MB): ' + troppoGrandi.map(f => f.name).join(', ')); return; }
   let ip = 0;
-  const nomi = [];
-  for (const f of scelti){
-    if (pagine.includes(f)){ nomi.push(nomiPagine[ip++]); continue; }
-    const ext = ((f.name.match(/\.[a-z0-9]+$/i) || [''])[0]).toLowerCase();
-    const mp4 = /^\.(mp4|m4v|mpeg4|mpg4|mp4v)$/.test(ext) || (!ext && /mp4/.test(f.type));
-    nomi.push(nomeFile(f.name || ('file' + (/^audio\//.test(f.type) ? '.m4a' : '.mp4')), mp4 ? await eSoloAudio(f) : false));
-  }
-  const nonSupportati = scelti.filter((f, i) => !nomi[i]).map(f => f.name);
-  if (nonSupportati.length){
-    alert('Questi file hanno un formato che non posso usare e li salto:\n' + nonSupportati.join('\n') +
-      '\n\nPer i suoni usa mp3 (o m4a), per le animazioni GIF, mp4 o mov.');
-    for (let i = scelti.length - 1; i >= 0; i--) if (!nomi[i]){ scelti.splice(i, 1); nomi.splice(i, 1); }
-    if (!scelti.length) return;
-  }
+  const nomi = scelti.map(f => pagine.includes(f) ? nomiPagine[ip++] : nomeFile(f.name));
   if (nomiPagine.length && !confirm('Aggiorno ' + nomiPagine.join(' e ') + ' sul sito.\nSuoni e animazioni restano dove sono.\n\nContinuo?')) return;
   const sovrascritti = nomi.filter(n => audioFiles.includes(n));
   if (sovrascritti.length && !confirm('Esistono già e verranno sostituiti:\n' + sovrascritti.join('\n') + '\n\nContinuo?')) return;
@@ -818,9 +780,9 @@ $('fileAudio').onchange = async e => {
     await pubblica(async (digest, nuovi) => {
       for (let i = 0; i < scelti.length; i++){
         const buf = await scelti[i].arrayBuffer();
-        const chiave = (await sha1(buf)) + ':' + nomi[i];   // unica anche se due file sono identici
-        digest['/' + nomi[i]] = chiave;
-        nuovi[chiave] = { path: '/' + nomi[i], blob: new Blob([buf]) };
+        const sha = await sha1(buf);
+        digest['/' + nomi[i]] = sha;
+        nuovi[sha] = { path: '/' + nomi[i], blob: new Blob([buf]) };
       }
     }, `Preparo ${scelti.length} file…`);
     await caricaElencoAudio();
@@ -828,7 +790,7 @@ $('fileAudio').onchange = async e => {
     const st = $('audioStato');
     const testo = (attesa) => `✔ Caricat${scelti.length > 1 ? 'i' : 'o'} su GitHub: <b>${nomi.map(esc).join(', ')}</b><br>` + attesa +
       (nomiPagine.includes('index.html') ? '<br>🔄 Tra un minuto ricarica questa pagina per usare la nuova versione delle impostazioni.' : '') +
-      (nomiPagine.includes('overlay.html') ? '<br>🔄 L\'overlay in Moblin si aggiorna da solo entro qualche minuto (non serve ricopiare il link).' : '');
+      (nomiPagine.includes('overlay.html') ? '<br>🔄 Tra un minuto, in Moblin, spegni e riaccendi il widget Browser per caricare il nuovo overlay.' : '');
     st.className = 'ok';
     st.innerHTML = testo('⏳ GitHub li sta pubblicando (di solito circa un minuto). Puoi già sceglierli.');
     aspettaPubblicazione(nuoviMedia[0], ok => {
@@ -1375,31 +1337,10 @@ $('importaVai').onclick = () => {
   location.reload();
 };
 
-// ---------- AGGIORNAMENTI ----------
-// se sul sito c'è una versione nuova (GitHub Pages può far vedere quella vecchia per qualche minuto) lo dico e la carico al tocco
-const RE_VER = new RegExp('const VERSIONE' + " = '([^']+)'");
-async function controllaAggiornamenti(){
-  const nuova = async (file) => {
-    try { const r = await fetch(file + '?controllo=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null;
-          const m = (await r.text()).match(RE_VER); return m ? m[1] : null; } catch { return null; }
-  };
-  const vi = await nuova(location.pathname.replace(/[^/]*$/, '') + 'index.html');
-  const vo = await nuova(location.pathname.replace(/[^/]*$/, '') + 'overlay.html');
-  let box = $('avvisoVersione');
-  if (vi && vi !== VERSIONE){
-    if (!box){ box = document.createElement('div'); box.id = 'avvisoVersione'; box.className = 'avviso'; box.style.margin = '10px 0'; document.querySelector('main').prepend(box); }
-    box.innerHTML = `🆕 È disponibile una versione nuova di questa pagina (${esc(vi)}). <button type="button" class="piccolo">Aggiorna ora</button>`;
-    box.querySelector('button').onclick = () => location.replace(location.pathname + '?v=' + encodeURIComponent(vi) + location.hash);
-  } else if (box) box.remove();
-  $('versioneTesto').textContent = 'Versione pagina ' + VERSIONE + (vo ? ' · overlay sul sito ' + vo : '');
-}
-
 // ---------- AVVIO ----------
 disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); salva();
 avviaGitHub();
 controllaTwitch();
-controllaAggiornamenti();
-setInterval(controllaAggiornamenti, 2 * 60 * 1000);
 </script>
 </body>
 </html>
