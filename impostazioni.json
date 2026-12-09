@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-09T21:37:03.574Z",
+ "salvato": "2026-12-09T21:41:38.016Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -62,7 +62,14 @@
    "Come ti senti?": "come-ti-senti.mov"
   },
   "riscattabiliPiatt": {},
-  "effetti": {},
+  "effetti": {
+   "d49cf76e-334b-4ef7-abb0-20cb23d3bc7c.mp4": {
+    "modo": "doppio",
+    "colore": "#00ff00",
+    "tol": 0.12,
+    "morb": 0.08
+   }
+  },
   "twLogin": "cuzzi00",
   "comandi": [
    {
