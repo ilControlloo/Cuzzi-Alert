@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-09c';
+const VERSIONE = '2026-12-09d';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -825,27 +825,61 @@ const VERSIONE = '2026-12-09c';
   // Nota: è il canale non ufficiale che usa il sito di Kick. Può cambiare.
   const KICK_WS = 'wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false';
 
+  // Codici con cui il server (Pusher) chiude la connessione: 4000-4099 = non riprovare uguale, 4100-4199 = riprova più tardi, 4200-4299 = riprova subito
+  const MOTIVI_PUSHER = {
+    4001: 'chiave dell\'app non valida', 4003: 'app disattivata', 4004: 'limite di connessioni superato', 4005: 'indirizzo non valido',
+    4006: 'protocollo non valido', 4007: 'versione non supportata', 4008: 'troppe connessioni', 4009: 'connessione non autorizzata',
+    4100: 'server sovraccarico', 4200: 'chiusura generica, riprovo', 4201: 'nessuna risposta al ping', 4202: 'connessione inattiva', 4301: 'troppi messaggi inviati'
+  };
+  let kickWs = null, kickTentativi = 0, kickTimer = null;
   function kickStart(){
     const ch = Number(C.kickChannelId), room = Number(C.kickChatroomId);
     if (!ch && !room){ log('Kick: disattivato (mancano i numeri di Kick nelle impostazioni)'); return; }
+    clearTimeout(kickTimer);
     const ws = new WebSocket(KICK_WS);
-    let ping;
-    ws.onopen = () => {
-      const canali = [];
-      if (room) canali.push(`chatrooms.${room}.v2`, `chatroom_${room}`, `chatrooms.${room}`);
-      if (ch) canali.push(`channel.${ch}`, `channel_${ch}`, `predictions-channel-${ch}`);
-      canali.forEach(c => ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: c } })));
-      ping = setInterval(() => { try{ ws.send(JSON.stringify({ event: 'pusher:ping', data: {} })); }catch{} }, 60000);
-      log('Kick: in ascolto ✔');
-    };
+    kickWs = ws;
+    let ping = null, aperta = 0, stabile = null;
+    const manda = o => { try { ws.send(JSON.stringify(o)); } catch {} };
+    ws.onopen = () => { aperta = Date.now(); };
     ws.onmessage = ev => {
-      const m = JSON.parse(ev.data);
-      if (m.event === 'pusher:ping'){ ws.send(JSON.stringify({ event: 'pusher:pong', data: {} })); return; }
-      if (m.event?.startsWith('pusher')) return;
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
       let d = m.data; try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch {}
+      if (m.event === 'pusher:connection_established'){
+        // solo ADESSO mi iscrivo ai canali, come fa il sito di Kick
+        const att = Math.max(30, Number(d && d.activity_timeout) || 120);
+        const canali = [];
+        if (room) canali.push(`chatrooms.${room}.v2`, `chatroom_${room}`);
+        if (ch) canali.push(`channel.${ch}`, `channel_${ch}`);
+        canali.forEach(c => manda({ event: 'pusher:subscribe', data: { channel: c } }));
+        clearInterval(ping);
+        ping = setInterval(() => manda({ event: 'pusher:ping', data: {} }), (att - 10) * 1000);
+        log('Kick: connesso, mi iscrivo a ' + canali.length + ' canali…');
+        // dopo 20 secondi senza chiusure considero la connessione stabile e azzero i tentativi
+        stabile = setTimeout(() => { kickTentativi = 0; }, 20000);
+        return;
+      }
+      if (m.event === 'pusher_internal:subscription_succeeded'){ log('Kick: in ascolto su ' + m.channel + ' ✔'); return; }
+      if (m.event === 'pusher:ping'){ manda({ event: 'pusher:pong', data: {} }); return; }
+      if (m.event === 'pusher:pong') return;
+      if (m.event === 'pusher:error' || m.event === 'pusher:subscription_error'){
+        log('Kick: errore dal server', (d && (d.code || d.status)) || '', (d && (d.message || d.error)) || JSON.stringify(d || {}), m.channel || '');
+        return;
+      }
+      if (String(m.event || '').startsWith('pusher')) return;
       kickEvent(m.event, d || {});
     };
-    ws.onclose = () => { clearInterval(ping); log('Kick: disconnesso, riprovo tra 5s'); setTimeout(kickStart, 5000); };
+    ws.onclose = e => {
+      clearInterval(ping); clearTimeout(stabile);
+      if (kickWs !== ws) return;          // connessione vecchia: ignoro
+      const durata = aperta ? Math.round((Date.now() - aperta) / 1000) : 0;
+      const motivo = MOTIVI_PUSHER[e.code] || e.reason || (e.code === 1006 ? 'connessione interrotta (rete o proxy)' : '');
+      // riprovo con attese sempre più lunghe se si chiude subito di continuo
+      kickTentativi = durata < 20 ? kickTentativi + 1 : 0;
+      let attesa = Math.min(60, 5 * Math.pow(2, Math.max(0, kickTentativi - 1)));
+      if (e.code >= 4200 && e.code < 4300 && kickTentativi <= 1) attesa = 1;
+      log('Kick: disconnesso dopo ' + durata + 's · codice ' + e.code + (motivo ? ' (' + motivo + ')' : '') + ' · riprovo tra ' + attesa + 's');
+      kickTimer = setTimeout(kickStart, attesa * 1000);
+    };
     ws.onerror = () => {};
   }
 
