@@ -9,7 +9,28 @@
   :root{--lilla:#c9a7ff;--ametista:#9b6dff;--bordo:#4b2f7a;--card:#1e1230;--fondo:#140b20}
   *{box-sizing:border-box}
   body{margin:0;font-family:"Quicksand",system-ui,sans-serif;background:var(--fondo);color:#efe6ff;font-size:16px}
-  main{max-width:720px;margin:0 auto;padding:20px 16px 120px}
+  main{max-width:720px;margin:0 auto;padding:8px 16px 140px}
+  /* testata fissa con le schede */
+  .testata{position:sticky;top:0;z-index:20;background:rgba(20,11,32,.97);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--bordo);padding-top:env(safe-area-inset-top)}
+  .testataDentro{max-width:720px;margin:0 auto;padding:10px 16px 2px}
+  .testata h1{font-size:1.25rem;margin:0}
+  .schede{max-width:720px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:6px 12px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .schede::-webkit-scrollbar{display:none}
+  .schede button{flex:0 0 auto;margin:0;padding:.5em .85em;background:#2d1b47;border:1px solid var(--bordo);color:#efe6ff;
+    font-weight:700;font-size:.9rem;border-radius:999px;position:relative}
+  .schede button.attiva{background:var(--ametista);border-color:var(--ametista)}
+  .pallino{position:absolute;top:1px;right:1px;width:10px;height:10px;border-radius:50%;background:#ff6b8f;border:2px solid #140b20}
+  .riepilogo .rRiga{display:flex;gap:.5em;align-items:center;padding:.6em .75em;border:1px solid var(--bordo);border-radius:12px;margin:6px 0;background:#0e0717;cursor:pointer}
+  .riepilogo .rRiga span{margin-left:auto;font-size:.85rem;text-align:right}
+  .riepilogo .rRiga.ok span{color:#9ff0c0}.riepilogo .rRiga.ko span{color:#ffb3c7}
+  .statoChip{font-size:.7rem;padding:.2em .65em;border-radius:999px;margin-left:auto;font-weight:700}
+  .statoChip.ok{background:#1f4d36;color:#9ff0c0}.statoChip.ko{background:#4d1f2e;color:#ffb3c7}
+  details.come{margin:.7em 0}
+  details.come summary{cursor:pointer;color:var(--lilla);font-weight:700;font-size:.88rem}
+  details.come ol{padding-left:1.3em;margin:.5em 0}details.come li{margin:.35em 0}details.come a{color:var(--lilla)}
+  textarea{width:100%;font:inherit;padding:.7em .8em;border-radius:10px;background:#0e0717;color:#efe6ff;border:1px solid var(--bordo);box-sizing:border-box}
+  .piattaforma{font-size:.8rem;padding:.45em .5em}
   h1{font-size:1.6rem;margin:.2em 0;color:var(--lilla)}
   h2{font-size:1.1rem;margin:0 0 .3em;color:var(--lilla);display:flex;align-items:center;gap:.5em}
   .card{background:var(--card);border:1px solid var(--bordo);border-radius:16px;padding:16px;margin:14px 0}
@@ -38,7 +59,9 @@
   .barraLink{position:fixed;left:0;right:0;bottom:0;background:rgba(20,11,32,.96);border-top:1px solid var(--bordo);
     padding:10px 16px calc(10px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
   .barraLink .dentro{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .barraLink .msg{flex:1;min-width:12em;font-size:.85rem}
+  .barraLink .msg{flex:1;min-width:0;font-size:.8rem;line-height:1.3}
+  .barraLink .dentro{flex-wrap:nowrap !important}
+  .barraLink button{margin:0;padding:.65em .85em;white-space:nowrap}
   .avviso{background:#3a1f5c;border:1px solid var(--ametista);border-radius:10px;padding:.5em .8em}
   code{background:#0e0717;padding:.15em .4em;border-radius:6px;word-break:break-all}
   .vuoto{color:#b9a6d9;font-size:.9rem;padding:.4em 0}
@@ -87,13 +110,115 @@
 </style>
 </head>
 <body>
+<header class="testata">
+  <div class="testataDentro">
+    <h1>Alert CUZZI00 💎</h1>
+    <p class="aiuto" id="versioneTesto" style="margin:0"></p>
+  </div>
+  <nav class="schede" id="schede">
+    <button type="button" data-tab="collegamenti">🔗 Collegamenti<span class="pallino" id="palCollegamenti"></span></button>
+    <button type="button" data-tab="alert">🔔 Alert</button>
+    <button type="button" data-tab="riscattabili">🎁 Riscattabili</button>
+    <button type="button" data-tab="comandi">💬 Comandi</button>
+    <button type="button" data-tab="ruota">🎡 Ruota</button>
+    <button type="button" data-tab="voce">🗣️ Voce</button>
+    <button type="button" data-tab="file">🎵 File</button>
+    <button type="button" data-tab="prova">👀 Prova</button>
+  </nav>
+</header>
 <main>
-  <h1>Alert CUZZI00 💎</h1>
-  <p class="aiuto">Tutto si imposta da questa pagina e viene salvato in automatico su questo dispositivo.
-    Quando hai finito, premi <b>Copia link</b> in basso e incollalo in Moblin.</p>
+
+  <!-- ================= COLLEGAMENTI ================= -->
+  <div class="card" data-tab="collegamenti">
+    <h2>🔗 Collegamenti</h2>
+    <p class="aiuto">Collega i servizi una volta sola: le impostazioni vengono salvate su questo dispositivo.
+      La <b>prima volta</b> premi <b>📋 Link</b> in basso e incollalo nel widget Browser di Moblin.
+      Da lì in poi, dopo ogni modifica, basta <b>💾 Salva</b>: Moblin si aggiorna da solo in 1–2 minuti
+      (il link va ricopiato solo se ricolleghi Twitch).</p>
+    <div class="riepilogo" id="riepilogo"></div>
+  </div>
+
+  <!-- GITHUB -->
+  <div class="card" data-tab="collegamenti" id="cardGitHub">
+    <h2>🐙 GitHub <span class="statoChip" id="chipGitHub"></span></h2>
+    <div id="ghStato" class="vuoto">GitHub non collegato.</div>
+    <p class="aiuto" style="margin:.3em 0">Repository: <code id="ghRepoTesto">…</code>
+      <button class="sec piccolo" id="ghCambiaRepo" type="button">Cambia</button></p>
+    <div id="ghCollega">
+      <p class="aiuto">Serve per caricare ed eliminare suoni, animazioni e pagine direttamente da qui, dal telefono.</p>
+      <label for="ghToken">Chiave GitHub</label>
+      <input id="ghToken" type="text" placeholder="Incolla qui la chiave (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <details class="come"><summary>Come creo la chiave?</summary>
+        <ol class="aiuto">
+          <li>Apri <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">questa pagina di GitHub</a> e scrivi un nome (es. <i>alert</i>) e una scadenza.</li>
+          <li>In <b>Repository access</b> scegli <b>Only select repositories</b> e seleziona il repository del sito.</li>
+          <li>In <b>Permissions → Repository permissions → Contents</b> metti <b>Read and write</b>.</li>
+          <li>Premi <b>Generate token</b>, copia la chiave (inizia con <code>github_pat_</code>) e incollala qui sopra.</li>
+        </ol>
+        <p class="aiuto">La chiave resta solo su questo dispositivo e <b>non</b> finisce nel link di Moblin. Non mostrarla a nessuno.</p>
+      </details>
+      <button id="ghSalva">🔗 Collega GitHub</button>
+    </div>
+    <button class="sec piccolo" id="ghEsci" style="display:none;margin-top:10px">Scollega GitHub</button>
+  </div>
+
+  <!-- TWITCH -->
+  <div class="card" data-tab="collegamenti" id="cardTwitch">
+    <h2>🟣 Twitch <span class="statoChip" id="chipTwitch"></span></h2>
+    <div id="twStato" class="vuoto">Non collegata.</div>
+    <button id="esci" class="sec piccolo" style="display:none">Scollega Twitch</button>
+    <div id="passiTwitch">
+      <label for="clientId">Client ID della tua app Twitch</label>
+      <input id="clientId" type="text" placeholder="Incolla qui il Client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <details class="come"><summary>Dove lo trovo? (da fare una volta sola)</summary>
+        <ol class="aiuto">
+          <li>Apri <a href="https://dev.twitch.tv/console/apps" target="_blank">dev.twitch.tv → Console → Applicazioni</a> e apri la tua app (o creane una).</li>
+          <li>In <b>OAuth Redirect URLs</b> aggiungi questo indirizzo e premi <b>Salva</b>:<br>
+            <code id="redirectTesto"></code> <button class="sec piccolo" id="copiaRedirect" type="button">Copia</button></li>
+          <li>Copia il <b>Client ID</b> della app e incollalo qui sopra.</li>
+        </ol>
+      </details>
+      <button id="collegaTwitch" type="button">🔗 Collega Twitch</button>
+      <p class="aiuto">Si apre Twitch: accedi, premi <b>Autorizza</b> e torni qui da sola, già collegata.</p>
+      <details class="come"><summary>Il pulsante dà errore? Metodo alternativo</summary>
+        <p class="aiuto">Usa questo se nella app Twitch hai solo <code>http://localhost</code> tra gli OAuth Redirect URLs
+          <button class="sec piccolo" id="copiaRedirectLocal" type="button">Copia http://localhost</button></p>
+        <button id="copiaAccesso" type="button">📋 Copia link di accesso</button>
+        <p class="aiuto">Incollalo in una nuova scheda e premi <b>Autorizza</b>. Si apre una pagina che <b>non si carica</b>: è normale.
+          Copia l'indirizzo di quella pagina e incollalo qui:</p>
+        <input id="incollaRitorno" type="text" placeholder="http://localhost/#access_token=..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      </details>
+    </div>
+  </div>
+
+  <!-- KICK -->
+  <div class="card" data-tab="collegamenti" id="cardKick">
+    <h2>🟢 Kick <span class="statoChip" id="chipKick"></span></h2>
+    <div id="kickStato" class="vuoto">Non collegato.</div>
+    <div id="kickForm">
+      <label for="kickNome">Nome del canale Kick</label>
+      <input id="kickNome" type="text" placeholder="es. cuzzi00" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="kickCollega" type="button">🔗 Collega Kick</button>
+      <div id="kickManuale" style="display:none">
+        <p class="aiuto">Kick non mi lascia leggere i dati da qui, facciamo così:<br>
+          ① apri <a id="kickApri" href="#" target="_blank">questa pagina di Kick</a> ·
+          ② tieni premuto sul testo → <b>Seleziona tutto</b> → <b>Copia</b> ·
+          ③ incollalo qui sotto: i numeri li trovo io.</p>
+        <textarea id="kickIncolla" rows="3" placeholder="Incolla qui tutto il testo della pagina di Kick"></textarea>
+      </div>
+      <details class="come"><summary>Inserisci i numeri a mano (avanzato)</summary>
+        <label for="kickCh">Numero canale</label>
+        <input id="kickCh" type="number" inputmode="numeric" placeholder="es. 107633678">
+        <label for="kickRoom">Numero chat</label>
+        <input id="kickRoom" type="number" inputmode="numeric" placeholder="es. 107344171">
+      </details>
+    </div>
+    <button class="sec piccolo" id="kickCambia" type="button" style="display:none">Cambia canale</button>
+    <button class="sec piccolo" id="kickEsci" type="button" style="display:none">Scollega Kick</button>
+  </div>
 
   <!-- IMPORTA -->
-  <div class="card">
+  <div class="card" data-tab="collegamenti">
     <h2>♻️ Importa impostazioni</h2>
     <p class="aiuto">Hai già un link per Moblin (per esempio quello della vecchia pagina su Netlify)? Incollalo qui:
       la pagina recupera suoni scelti, animazioni, riscattabili, Kick, voce, ruota e anche il collegamento a Twitch.</p>
@@ -101,90 +226,53 @@
     <button id="importaVai" type="button">♻️ Importa</button>
   </div>
 
-  <!-- TWITCH -->
-  <div class="card">
-    <h2>🟣 Twitch</h2>
-    <div id="twStato" class="vuoto">Non collegata.</div>
-    <button id="esci" class="sec" style="display:none">Scollega</button>
-
-    <div id="passiTwitch">
-      <label for="clientId">① Client ID</label>
-      <input id="clientId" type="text" placeholder="Incolla qui il Client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <p class="aiuto">Su dev.twitch.tv, nella tua app, alla voce <b>OAuth Redirect URLs</b> aggiungi questo indirizzo e salva:<br>
-        <code>http://localhost</code> <button class="sec piccolo" id="copiaRedirect">Copia</button></p>
-
-      <label>② Autorizza su Twitch</label>
-      <button id="copiaAccesso">📋 Copia link di accesso</button>
-      <p class="aiuto">Apri una nuova scheda, incolla il link nella barra degli indirizzi e vai. Accedi e premi <b>Autorizza</b>.<br>
-        Dopo comparirà una pagina che <b>non si carica</b> (“impossibile connettersi”): <b>è normale</b>.</p>
-
-      <label for="incollaRitorno">③ Copia l'indirizzo di quella pagina e incollalo qui</label>
-      <input id="incollaRitorno" type="text" placeholder="http://localhost/#access_token=..." autocomplete="off" autocapitalize="off" spellcheck="false">
-      <p class="aiuto">Tocca la barra degli indirizzi della pagina che non si carica, seleziona tutto e copia.</p>
-    </div>
-  </div>
-
-  <!-- KICK -->
-  <div class="card">
-    <h2>🟢 Kick</h2>
-    <p class="aiuto">Apri <a href="https://kick.com/api/v2/channels/cuzzi00" target="_blank" style="color:var(--lilla)">questa pagina</a>:
-      il primo <code>"id"</code> in alto è il <b>numero canale</b>, l'<code>"id"</code> dentro <code>"chatroom"</code> è il <b>numero chat</b>.
-      Lascia vuoto per disattivare Kick.</p>
-    <label for="kickCh">Numero canale</label>
-    <input id="kickCh" type="number" inputmode="numeric" placeholder="es. 107633678">
-    <label for="kickRoom">Numero chat</label>
-    <input id="kickRoom" type="number" inputmode="numeric" placeholder="es. 107344171">
-  </div>
-
-  <!-- SUONI (GITHUB) -->
-  <div class="card">
-    <h2>🎵 Suoni e animazioni</h2>
-    <div id="ghStato" class="vuoto">GitHub non collegato.</div>
-    <p class="aiuto" style="margin:.3em 0">Repository: <code id="ghRepoTesto">…</code>
-      <button class="sec piccolo" id="ghCambiaRepo" type="button">Cambia</button></p>
-
-    <div id="ghCollega">
-      <p class="aiuto">Collega GitHub <b>una volta sola</b>: poi carichi ed elimini suoni, animazioni e pagine direttamente da qui,
-        dal telefono.</p>
-      <label for="ghToken">Chiave GitHub</label>
-      <input id="ghToken" type="text" placeholder="Incolla qui la chiave (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <p class="aiuto">Per crearla: apri <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" style="color:var(--lilla)">questa pagina di GitHub</a>
-        → scrivi un nome (es. <i>alert</i>) → scegli la scadenza → in <b>Repository access</b> scegli <b>Only select repositories</b> e seleziona il repository del sito
-        → in <b>Permissions</b> → <b>Repository permissions</b> → <b>Contents</b> metti <b>Read and write</b> → <b>Generate token</b> → copia e incolla qui.<br>
-        La chiave resta solo su questo dispositivo e <b>non</b> finisce nel link di Moblin. Non mostrarla a nessuno.</p>
-      <button id="ghSalva">🔗 Collega GitHub</button>
-    </div>
-
+  <!-- ================= FILE ================= -->
+  <div class="card" data-tab="file">
+    <h2>🎵 Suoni e animazioni sul sito</h2>
+    <div id="fileNonCollegato" class="avviso" style="display:none">Per caricare o eliminare file collega prima GitHub
+      nella scheda <a href="#" data-vai="collegamenti" style="color:var(--lilla)">🔗 Collegamenti</a>.</div>
     <div id="ghComandi" style="display:none">
       <input id="fileAudio" type="file" accept="audio/*,image/gif,image/webp,image/png,video/webm,video/mp4,video/quicktime,text/html,.html,.mp3,.wav,.ogg,.m4a,.aac,.gif,.webp,.png,.webm,.mp4,.mov" multiple hidden>
       <button id="caricaAudio">⬆️ Carica file</button>
       <button class="sec" id="gestisciAudio">🗑️ Elimina file</button>
       <button class="sec" id="aggiornaAudio">🔄 Aggiorna</button>
-      <p class="aiuto" style="margin-top:.8em">Suoni (mp3, wav, m4a…) e animazioni (GIF, webm, mov, png), anche più file insieme.
-        I nomi vengono sistemati da soli (es. “Suono Raid!.mp3” → <code>suono-raid.mp3</code>).
-        Dopo il caricamento GitHub impiega <b>circa un minuto</b> a pubblicarli: la pagina ti avvisa quando sono pronti.<br>
-        📱 Su iPhone i <b>webm trasparenti</b> possono uscire con lo sfondo nero: in quel caso usa una <b>GIF</b>
-        oppure un <b>.mov</b> (HEVC con trasparenza).<br>
-        🔧 <b>Nuova versione di index o overlay?</b> Caricali da qui con “⬆️ Carica file”: suoni e animazioni restano dove sono.</p>
+      <details class="come"><summary>Che file posso caricare?</summary>
+        <p class="aiuto">Suoni (mp3, m4a, wav…) e animazioni (GIF, mp4, mov, png), anche più file insieme.
+          I nomi vengono sistemati da soli (es. “Suono Raid!.mp3” → <code>suono-raid.mp3</code>).
+          Dopo il caricamento GitHub impiega <b>circa un minuto</b> a pubblicarli: la pagina ti avvisa quando sono pronti.<br>
+          📱 Su iPhone i <b>webm trasparenti</b> possono uscire con lo sfondo nero: in quel caso usa una <b>GIF</b>
+          oppure un <b>.mov</b> (HEVC con trasparenza). Per i suoni meglio <b>mp3</b> (gli ogg su iPhone non sono affidabili).<br>
+          🔧 <b>Nuova versione di index o overlay?</b> Caricali da qui: suoni e animazioni restano dove sono.</p>
+      </details>
     </div>
     <div id="audioStato" class="vuoto"></div>
     <div id="eliminaBox" style="display:none"></div>
-    <button class="sec piccolo" id="ghEsci" style="display:none;margin-top:10px">Scollega GitHub</button>
   </div>
 
   <!-- RISCATTABILI -->
-  <div class="card">
+  <div class="card" data-tab="riscattabili">
     <h2>🎁 Riscattabili</h2>
-    <p class="aiuto">Scrivi il nome del premio <b>uguale</b> a come appare su Twitch/Kick e scegli il suono.
-      Sotto puoi scegliere anche un'animazione (GIF o video) solo per quel premio. Con ▶ ascolti il suono, con ✕ elimini la riga.</p>
+    <p class="aiuto">Scrivi il nome del premio <b>uguale</b> a come appare su Twitch o Kick, scegli su quale piattaforma vale
+      (<b>Twitch e Kick</b>, <b>solo Twitch</b> o <b>solo Kick</b>) e collega suono e animazione.<br>
+      Il primo pulsante è il 🎵 <b>suono</b>, quello sotto la 🎬 <b>GIF o video</b>. Con ▶ ascolti, con ✕ elimini la riga.<br>
+      🎬 Un <b>video</b> (mp4/mov) puoi metterlo in uno dei due: se è da solo si vede e si sente il suo audio.
+      Se scegli sia un suono sia un video, il video parte muto per non sovrapporre due audio.</p>
     <div id="listaRisc"></div>
     <button id="aggiungiRisc">＋ Aggiungi riscattabile</button>
-    <button id="importaTwitch" class="sec">⬇️ Importa premi da Twitch</button>
+    <button id="aggiungiRiscKick" class="sec">🟢 Aggiungi premio Kick</button>
+    <button id="importaTwitch" class="sec">🟣 Importa premi da Twitch</button>
+    <details class="come"><summary>Perché i premi di Kick non si importano da soli?</summary>
+      <p class="aiuto">Kick permette di leggere l'elenco dei premi solo alle app registrate con un accesso Kick, non a una pagina come questa.
+        Quindi scrivili a mano, <b>con lo stesso nome</b> che hanno su Kick (maiuscole, accenti e simboli non contano).
+        Se un premio ha lo stesso nome su Twitch e su Kick, basta una riga con “Twitch e Kick”.<br>
+        Per controllare: metti il 🔍 Link diagnostica in Moblin e riscatta il premio su Kick, comparirà
+        <code>Riscattabile “…”: trovato</code> oppure <code>NON trovato</code> con il nome esatto ricevuto da Kick.</p>
+    </details>
     <label class="toggle" style="margin-top:12px"><input type="checkbox" id="riquadroRisc"> Mostra anche il riquadro a schermo (se spento, suona soltanto)</label>
   </div>
 
   <!-- COMANDI CHAT -->
-  <div class="card">
+  <div class="card" data-tab="comandi">
     <h2>💬 Comandi chat</h2>
     <p class="aiuto">Aggiungi un comando, scrivi come si chiama (es. <code>!sirena</code>) e scegli cosa fa:
       🎵 un <b>mp3</b>, 🎬 una <b>GIF o un video</b>, oppure tutti e due insieme. Quando qualcuno lo scrive in chat (Twitch o Kick) parte da solo.
@@ -199,7 +287,7 @@
   </div>
 
   <!-- RUOTA DELLA FORTUNA -->
-  <div class="card">
+  <div class="card" data-tab="ruota">
     <h2>🎡 Ruota della fortuna</h2>
     <label class="toggle"><input type="checkbox" id="ruAttiva"> Ruota attiva</label>
     <div id="ruOpzioni">
@@ -251,7 +339,7 @@
   </div>
 
   <!-- ALERT FISSI -->
-  <div class="card">
+  <div class="card" data-tab="alert">
     <h2>🔔 Suoni e animazioni degli alert</h2>
     <p class="aiuto">Per ogni alert scegli il suono 🎵 e, se vuoi, un'animazione 🎬 che compare sopra il riquadro.
       Se scegli un video come animazione e nessun suono, si sente l'audio del video.</p>
@@ -261,7 +349,7 @@
   </div>
 
   <!-- ASPETTO -->
-  <div class="card">
+  <div class="card" data-tab="alert">
     <h2>✨ Aspetto</h2>
     <label for="posizione">Posizione a schermo</label>
     <select id="posizione">
@@ -274,7 +362,7 @@
   </div>
 
   <!-- CODA -->
-  <div class="card">
+  <div class="card" data-tab="alert">
     <h2>⏳ Coda degli alert</h2>
     <p class="aiuto">Se arrivano più alert insieme (es. un raid e dei follow), escono sempre uno dopo l'altro: il successivo parte solo quando suono e voce del precedente sono finiti.</p>
     <label for="pausaCoda">Pausa tra un alert e l'altro: <span id="pausaCodaV"></span> secondi</label>
@@ -282,7 +370,7 @@
   </div>
 
   <!-- VOCE BITS -->
-  <div class="card">
+  <div class="card" data-tab="voce">
     <h2>🗣️ Voce per i Bits</h2>
     <p class="aiuto">Dopo il suono dell'alert legge ad alta voce il messaggio scritto da chi manda i Bits.
       Le emote dei Bits (Cheer100…) e i link vengono saltati.</p>
@@ -312,7 +400,7 @@
   </div>
 
   <!-- PROVA -->
-  <div class="card">
+  <div class="card" data-tab="prova">
     <h2>👀 Prova</h2>
     <div class="anteprima"><iframe id="prev" allow="autoplay"></iframe></div>
     <div id="pulsantiProva"></div>
@@ -333,12 +421,14 @@
 <div class="barraLink">
   <div class="dentro">
     <div class="msg" id="linkMsg">Il link per Moblin è pronto.</div>
-    <button id="copiaLink">📋 Copia link</button>
-    <button id="copiaDebug" class="sec">🔍 Link diagnostica</button>
+    <button id="salvaSito" type="button">💾 Salva</button>
+    <button id="copiaLink" class="sec">📋 Link</button>
+    <button id="copiaDebug" class="sec" title="Link diagnostica: mostra in Moblin tutto quello che arriva">🔍</button>
   </div>
 </div>
 
 <script>
+const VERSIONE = '2026-12-09b';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -351,7 +441,7 @@ const PREDEFINITE = {
   attivi: { follow:true, sub:true, resub:true, gift:true, bits:true, kicks:true, raid:true, premio:true },
   immagini: { follow:'', sub:'', resub:'', gift:'', bits:'', kicks:'', raid:'', premio:'' },
   riscattabili: [], // [{nome, file, img}]
-  twLogin: '',
+  twLogin: '', kickNome: 'cuzzi00',
   comandi: [],       // [{c:'!sirena', file, img, chi:'tutti', cd:30}]
   comandiRiquadro: false,
   ruota: { attiva: true, spicchi: ['Premio 1','Premio 2','Premio 3','Premio 4','Premio 5','Premio 6'], img: '',
@@ -363,6 +453,8 @@ const mem = {
   set(k,v){ try { localStorage.setItem(k,v); } catch {} },
   del(k){ try { localStorage.removeItem(k); } catch {} }
 };
+// dispositivo nuovo (nessuna impostazione salvata qui): all'avvio provo a recuperarle dal sito
+const dispositivoNuovo = !mem.get('impostazioni');
 let S;
 try { S = JSON.parse(mem.get('impostazioni')) || {}; } catch { S = {}; }
 S = { ...PREDEFINITE, ...S, suoni:{...PREDEFINITE.suoni, ...(S.suoni||{})}, attivi:{...PREDEFINITE.attivi, ...(S.attivi||{})},
@@ -395,12 +487,14 @@ function normCmd(c){ c = String(c || '').trim().split(/\s+/)[0].toLowerCase(); r
 function perOverlay(){
   const risc = {};
   const riscImg = {};
-  S.riscattabili.forEach(r => { if (r.nome.trim()){ risc[r.nome.trim()] = r.file; if (r.img) riscImg[r.nome.trim()] = r.img; } });
+  const riscPiatt = {};
+  S.riscattabili.forEach(r => { if (r.nome.trim()){ risc[r.nome.trim()] = r.file; if (r.img) riscImg[r.nome.trim()] = r.img;
+    if (r.piatt && r.piatt !== 'tutte') riscPiatt[r.nome.trim()] = r.piatt; } });
   return {
     kickChannelId: Number(S.kickChannelId) || 0, kickChatroomId: Number(S.kickChatroomId) || 0,
     durataAlertSecondi: S.durataAlertSecondi, volume: S.volume, posizione: S.posizione,
     riscattabiliConRiquadro: S.riscattabiliConRiquadro, suoni: S.suoni, attivi: S.attivi, riscattabili: risc,
-    pausaCoda: S.pausaCoda, immagini: S.immagini, riscattabiliImg: riscImg,
+    pausaCoda: S.pausaCoda, immagini: S.immagini, riscattabiliImg: riscImg, riscattabiliPiatt: riscPiatt,
     twLogin: (S.twLogin || '').trim().toLowerCase(),
     comandi: S.comandi.map(c => ({ c: normCmd(c.c), s: c.file || '', a: c.img || '', chi: c.chi || 'tutti', cd: Math.max(0, Number(c.cd) || 0) })).filter(c => c.c),
     comandiRiquadro: !!S.comandiRiquadro,
@@ -417,19 +511,13 @@ function linkOverlay(debug){
   let h = 'c=' + b64url(perOverlay());
   if (token) h += '&tw=' + token;
   if (debug) h += '&debug=1';
-  return redirect + 'overlay.html#' + h;
+  // ?v= cambia a ogni versione: Moblin non può usare una copia vecchia dell'overlay
+  return redirect + 'overlay.html?v=' + encodeURIComponent(VERSIONE) + '#' + h;
 }
 let timerAnteprima;
 function salva(){
   mem.set('impostazioni', JSON.stringify(S));
-  const msg = $('linkMsg');
-  if (ultimoLinkCopiato && ultimoLinkCopiato !== linkOverlay(false)){
-    msg.innerHTML = '<span class="avviso">⚠️ Hai fatto modifiche: copia di nuovo il link e aggiornalo in Moblin.</span>';
-  } else if (!token && !S.kickChannelId){
-    msg.textContent = 'Collega Twitch o inserisci i numeri di Kick.';
-  } else {
-    msg.textContent = token ? 'Link pronto ✔' : 'Link pronto (solo Kick: Twitch non collegata).';
-  }
+  aggiornaMessaggio();
   clearTimeout(timerAnteprima);
   timerAnteprima = setTimeout(() => {
     // il numero va PRIMA del # (nella query), altrimenti l'iframe non si ricarica
@@ -437,19 +525,72 @@ function salva(){
   }, 400);
 }
 
+// messaggio nella barra in basso
+function aggiornaMessaggio(){
+  const msg = $('linkMsg'); if (!msg || salvataggioInCorso) return;
+  const twLink = (ultimoLinkCopiato || '').match(/[#&]tw=([^&]+)/);
+  const daSalvare = mem.get('ultimoSalvato') !== firmaImpostazioni();
+  const usaSito = collegato();
+  $('salvaSito').style.display = usaSito ? '' : 'none';
+  $('copiaLink').className = usaSito ? 'sec' : '';
+  $('copiaLink').textContent = usaSito ? '📋 Link' : '📋 Copia link';
+  if (!token && !S.kickChannelId){ msg.textContent = 'Collega Twitch o Kick nella scheda 🔗 Collegamenti.'; return; }
+  // la chiave Twitch nel link è cambiata (ricollegata): solo in questo caso va ricopiato il link
+  if (ultimoLinkCopiato && token && (!twLink || twLink[1] !== token)){
+    msg.innerHTML = '<span class="avviso">🔑 Twitch ricollegata: premi “📋 Link” e aggiornalo in Moblin (solo questa volta).</span>'; return;
+  }
+  if (!usaSito){
+    msg.innerHTML = (ultimoLinkCopiato && ultimoLinkCopiato.split('#')[1] !== linkOverlay(false).split('#')[1])
+      ? '<span class="avviso">⚠️ Hai fatto modifiche: copia di nuovo il link (o collega GitHub per usare “Salva”).</span>'
+      : 'Collega GitHub per salvare le modifiche senza ricopiare il link.';
+    return;
+  }
+  if (!ultimoLinkCopiato){ msg.innerHTML = '👉 Prima volta: premi “📋 Link” e mettilo in Moblin. Poi basterà “💾 Salva”.'; return; }
+  msg.innerHTML = daSalvare ? '<span class="avviso">✏️ Modifiche non salvate: premi “💾 Salva”.</span>' : '✔ Tutto salvato · Moblin è aggiornato.';
+}
+
 // ---------- TWITCH ----------
 $('clientId').value = S.clientId;
 $('clientId').addEventListener('input', e => { S.clientId = e.target.value.replace(/[\s"“”']/g,''); salva(); });
-$('copiaRedirect').onclick = () => copia('http://localhost', 'Copiato ✔ Incollalo su dev.twitch.tv in OAuth Redirect URLs e premi Salva.');
+// indirizzo di questa pagina (senza index.html): Twitch ci rimanda qui dopo "Autorizza"
+const redirectPagina = location.origin + location.pathname.replace(/[^/]*$/, '');
+$('redirectTesto').textContent = redirectPagina;
+$('copiaRedirect').onclick = () => copia(redirectPagina, 'Copiato ✔ Incollalo su dev.twitch.tv in OAuth Redirect URLs e premi Salva.');
+$('copiaRedirectLocal').onclick = () => copia('http://localhost', 'Copiato ✔ Incollalo su dev.twitch.tv in OAuth Redirect URLs e premi Salva.');
+$('collegaTwitch').onclick = () => {
+  const u = linkAccesso(redirectPagina);
+  if (!u) return;
+  const stato = Math.random().toString(36).slice(2);
+  mem.set('twStato', stato);
+  location.href = u + '&state=' + stato;
+};
+// al ritorno da Twitch: #access_token=… nell'indirizzo
+(function ritornoDaTwitch(){
+  const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  const pulisci = () => history.replaceState(null, '', location.pathname);
+  if (h.get('access_token')){
+    const atteso = mem.get('twStato');
+    if (atteso && h.get('state') && h.get('state') !== atteso){ pulisci(); setTimeout(() => alert('Il ritorno da Twitch non è valido: riprova a premere “Collega Twitch”.'), 300); return; }
+    token = h.get('access_token'); mem.set('twToken', token); mem.del('twStato'); mem.set('tab', 'collegamenti');
+    pulisci();
+    return;
+  }
+  const err = h.get('error') || q.get('error');
+  if (err){
+    const d = (h.get('error_description') || q.get('error_description') || err).replace(/\+/g, ' ');
+    pulisci();
+    setTimeout(() => alert('Twitch ha dato un errore: ' + d + (/redirect/i.test(d) ? '\n\nControlla di aver aggiunto ' + redirectPagina + ' nelle OAuth Redirect URLs della tua app e di aver premuto Salva.' : '')), 300);
+  }
+})();
 
-function linkAccesso(){
+function linkAccesso(redirectUri = 'http://localhost'){
   const id = $('clientId').value.replace(/[\s"“”']/g,'');
   if (!id){ alert('Prima incolla il Client ID'); $('clientId').focus(); return null; }
   S.clientId = id; salva();
   const u = new URL('https://id.twitch.tv/oauth2/authorize');
   u.searchParams.set('response_type','token');
   u.searchParams.set('client_id', id);
-  u.searchParams.set('redirect_uri', 'http://localhost');
+  u.searchParams.set('redirect_uri', redirectUri);
   u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read');
   u.searchParams.set('force_verify','true');
   return u.toString();
@@ -468,7 +609,7 @@ $('esci').onclick = () => { token = null; twInfo = null; mem.del('twToken'); con
 
 async function controllaTwitch(){
   const st = $('twStato');
-  if (!token){ st.className='vuoto'; st.textContent='Non collegata.'; $('esci').style.display='none'; $('passiTwitch').style.display=''; return; }
+  if (!token){ st.className='vuoto'; st.textContent='Non collegata.'; $('esci').style.display='none'; $('passiTwitch').style.display=''; twInfo = null; aggiornaRiepilogo(); return; }
   const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers:{ Authorization:'OAuth ' + token } }).catch(() => null);
   if (r && r.ok){
     twInfo = await r.json();
@@ -483,8 +624,9 @@ async function controllaTwitch(){
     st.className='ko'; st.textContent='Non riesco a verificare Twitch adesso (connessione?). Ricarica la pagina tra poco.';
     $('esci').style.display=''; $('passiTwitch').style.display='none';
   } else {
-    token = null; mem.del('twToken'); st.className='ko'; st.textContent='Collegamento scaduto: rifai i passaggi qui sotto.'; $('passiTwitch').style.display='';
+    token = null; twInfo = null; mem.del('twToken'); st.className='ko'; st.textContent='Collegamento scaduto: premi di nuovo “Collega Twitch”.'; $('passiTwitch').style.display='';
   }
+  aggiornaRiepilogo();
   salva();
 }
 
@@ -510,7 +652,8 @@ const AUDIO_RE = /\.(mp3|wav|ogg|m4a|aac)$/i;
 const ANIM_RE = /\.(gif|webp|png|apng|webm|mp4|mov)$/i;
 const VIDEO_RE = /\.(webm|mp4|mov)$/i;
 const MEDIA_RE = /\.(mp3|wav|ogg|m4a|aac|gif|webp|png|apng|webm|mp4|mov)$/i;
-const fileAudio = () => audioFiles.filter(f => AUDIO_RE.test(f));
+// tra i suoni compaiono anche i video mp4/mov: si sente il loro audio
+const fileAudio = () => audioFiles.filter(f => AUDIO_RE.test(f) || /\.(mp4|mov)$/i.test(f));
 const fileAnim = () => audioFiles.filter(f => ANIM_RE.test(f));
 let ghToken = mem.get('ghToken');
 let ghOk = false;            // chiave verificata
@@ -586,20 +729,37 @@ function base64(buf){
 }
 
 // "Suono Raid!.MP3" → "suono-raid.mp3"
-function nomeFile(n){
-  const ext = (n.match(/\.[a-z0-9]+$/i) || ['.mp3'])[0].toLowerCase();
+const ALIAS_EXT = { '.m4v': '.mp4', '.mpeg4': '.mp4', '.mpg4': '.mp4', '.mp4v': '.mp4', '.mp4a': '.m4a', '.qt': '.mov', '.mpga': '.mp3' };
+// "Suono Raid!.MP3" → "suono-raid.mp3" · null se il formato non è supportato
+function nomeFile(n, soloAudio = false){
+  let ext = (n.match(/\.[a-z0-9]+$/i) || [''])[0].toLowerCase();
+  ext = ALIAS_EXT[ext] || ext;
+  if (soloAudio && ext === '.mp4') ext = '.m4a';           // MPEG-4 con solo audio → .m4a (va tra i suoni)
+  if (!MEDIA_RE.test(ext)) return null;
   let base = n.slice(0, n.length - (n.match(/\.[a-z0-9]+$/i) || [''])[0].length)
-    .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   if (!base) base = 'suono-' + Date.now();
-  return base + (MEDIA_RE.test(ext) ? ext : '.mp3');
+  return base + ext;
+}
+// un MPEG-4 ha davvero un'immagine o è solo audio?
+function eSoloAudio(file){
+  return new Promise(res => {
+    const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true;
+    const u = URL.createObjectURL(file);
+    let fatto = false;
+    const fine = x => { if (fatto) return; fatto = true; URL.revokeObjectURL(u); res(x); };
+    v.onloadedmetadata = () => fine(v.videoWidth === 0);
+    v.onerror = () => fine(/^audio\//.test(file.type));
+    setTimeout(() => fine(/^audio\//.test(file.type)), 5000);
+    v.src = u;
+  });
 }
 
 // Applica una modifica ai file del sito con UN solo commit.
 // modifica(digest, nuovi): digest = { '/nome': sha } da modificare; nuovi[sha] = { path, blob } per i file nuovi.
 let ultimiNuovi = [];
-async function pubblica(modifica, messaggio){
-  const st = $('audioStato');
+async function pubblica(modifica, messaggio, st = $('audioStato')){
   st.className = 'vuoto'; st.textContent = messaggio;
   const base = await statoRepo();
   const digest = {}, nuovi = {};
@@ -659,6 +819,8 @@ function mostraGitHub(){
   $('ghEsci').style.display = on ? '' : 'none';
   if (!on) $('eliminaBox').style.display = 'none';
   if (on){ $('ghStato').className = 'ok'; $('ghStato').innerHTML = `✔ GitHub collegato`; }
+  $('fileNonCollegato').style.display = on ? 'none' : '';
+  aggiornaRiepilogo(); aggiornaMessaggio();
 }
 
 async function verificaChiave(){
@@ -771,7 +933,20 @@ $('fileAudio').onchange = async e => {
   const troppoGrandi = scelti.filter(f => f.size > 40 * 1024 * 1024);
   if (troppoGrandi.length){ alert('Questi file sono troppo grandi (max 40 MB): ' + troppoGrandi.map(f => f.name).join(', ')); return; }
   let ip = 0;
-  const nomi = scelti.map(f => pagine.includes(f) ? nomiPagine[ip++] : nomeFile(f.name));
+  const nomi = [];
+  for (const f of scelti){
+    if (pagine.includes(f)){ nomi.push(nomiPagine[ip++]); continue; }
+    const ext = ((f.name.match(/\.[a-z0-9]+$/i) || [''])[0]).toLowerCase();
+    const mp4 = /^\.(mp4|m4v|mpeg4|mpg4|mp4v)$/.test(ext) || (!ext && /mp4/.test(f.type));
+    nomi.push(nomeFile(f.name || ('file' + (/^audio\//.test(f.type) ? '.m4a' : '.mp4')), mp4 ? await eSoloAudio(f) : false));
+  }
+  const nonSupportati = scelti.filter((f, i) => !nomi[i]).map(f => f.name);
+  if (nonSupportati.length){
+    alert('Questi file hanno un formato che non posso usare e li salto:\n' + nonSupportati.join('\n') +
+      '\n\nPer i suoni usa mp3 (o m4a), per le animazioni GIF, mp4 o mov.');
+    for (let i = scelti.length - 1; i >= 0; i--) if (!nomi[i]){ scelti.splice(i, 1); nomi.splice(i, 1); }
+    if (!scelti.length) return;
+  }
   if (nomiPagine.length && !confirm('Aggiorno ' + nomiPagine.join(' e ') + ' sul sito.\nSuoni e animazioni restano dove sono.\n\nContinuo?')) return;
   const sovrascritti = nomi.filter(n => audioFiles.includes(n));
   if (sovrascritti.length && !confirm('Esistono già e verranno sostituiti:\n' + sovrascritti.join('\n') + '\n\nContinuo?')) return;
@@ -780,9 +955,9 @@ $('fileAudio').onchange = async e => {
     await pubblica(async (digest, nuovi) => {
       for (let i = 0; i < scelti.length; i++){
         const buf = await scelti[i].arrayBuffer();
-        const sha = await sha1(buf);
-        digest['/' + nomi[i]] = sha;
-        nuovi[sha] = { path: '/' + nomi[i], blob: new Blob([buf]) };
+        const chiave = (await sha1(buf)) + ':' + nomi[i];   // unica anche se due file sono identici
+        digest['/' + nomi[i]] = chiave;
+        nuovi[chiave] = { path: '/' + nomi[i], blob: new Blob([buf]) };
       }
     }, `Preparo ${scelti.length} file…`);
     await caricaElencoAudio();
@@ -790,7 +965,7 @@ $('fileAudio').onchange = async e => {
     const st = $('audioStato');
     const testo = (attesa) => `✔ Caricat${scelti.length > 1 ? 'i' : 'o'} su GitHub: <b>${nomi.map(esc).join(', ')}</b><br>` + attesa +
       (nomiPagine.includes('index.html') ? '<br>🔄 Tra un minuto ricarica questa pagina per usare la nuova versione delle impostazioni.' : '') +
-      (nomiPagine.includes('overlay.html') ? '<br>🔄 Tra un minuto, in Moblin, spegni e riaccendi il widget Browser per caricare il nuovo overlay.' : '');
+      (nomiPagine.includes('overlay.html') ? '<br>🔄 L\'overlay in Moblin si aggiorna da solo entro qualche minuto (non serve ricopiare il link).' : '');
     st.className = 'ok';
     st.innerHTML = testo('⏳ GitHub li sta pubblicando (di solito circa un minuto). Puoi già sceglierli.');
     aspettaPubblicazione(nuoviMedia[0], ok => {
@@ -961,7 +1136,12 @@ function disegnaRisc(){
     const riga = document.createElement('div'); riga.className = 'riga';
     const nome = document.createElement('input'); nome.type = 'text'; nome.placeholder = 'Nome del premio'; nome.value = r.nome;
     nome.oninput = () => { r.nome = nome.value; salva(); };
-    riga.append(nome,
+    const piatt = document.createElement('select'); piatt.className = 'piattaforma';
+    piatt.innerHTML = '<option value="tutte">🟣🟢 Twitch e Kick</option><option value="twitch">🟣 Solo Twitch</option><option value="kick">🟢 Solo Kick</option>';
+    piatt.value = r.piatt || 'tutte';
+    piatt.onchange = () => { r.piatt = piatt.value; salva(); };
+    piatt.style.gridColumn = '1 / -1';
+    riga.append(nome, piatt,
       selectAudio(r.file, v => { r.file = v; salva(); }, () => r.nome.trim() || 'nuovo riscattabile'),
       bottonePlay(() => r.file),
       bottone('✕', 'sec piccolo', () => { S.riscattabili.splice(i,1); disegnaRisc(); salva(); }));
@@ -971,11 +1151,13 @@ function disegnaRisc(){
     box.appendChild(riga);
   });
 }
-$('aggiungiRisc').onclick = () => {
-  S.riscattabili.push({ nome:'', file: S.suoni.premio || fileAudio()[0] || '', img: '' });
+function aggiungiRisc(piatt){
+  S.riscattabili.push({ nome: '', file: S.suoni.premio || fileAudio()[0] || '', img: '', piatt });
   disegnaRisc(); salva();
-  const inputs = $('listaRisc').querySelectorAll('input[type=text]'); inputs[inputs.length-1]?.focus();
-};
+  const inputs = $('listaRisc').querySelectorAll('input[type=text]'); inputs[inputs.length - 1]?.focus();
+}
+$('aggiungiRisc').onclick = () => aggiungiRisc('tutte');
+$('aggiungiRiscKick').onclick = () => aggiungiRisc('kick');
 $('riquadroRisc').checked = S.riscattabiliConRiquadro;
 $('riquadroRisc').onchange = e => { S.riscattabiliConRiquadro = e.target.checked; salva(); };
 
@@ -1001,7 +1183,7 @@ function disegnaCmd(){
       bottone('▶ Prova', 'sec piccolo', () => {
         const cc = normCmd(c.c); if (!cc){ alert('Prima scrivi il nome del comando'); return; }
         $('prev').contentWindow.postMessage({ chatTest: { testo: cc, nome: 'ViewerDiProva', livello: 'streamer' } }, '*');
-        $('prev').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        mostraTab('prova');
       }),
       bottone('✕', 'sec piccolo', () => { if (confirm('Eliminare il comando ' + (normCmd(c.c) || '') + '?')){ S.comandi.splice(i, 1); disegnaCmd(); salva(); } }));
     const lab1 = document.createElement('label'); lab1.textContent = '🎵 Suono (mp3)'; lab1.style.marginTop = '8px';
@@ -1174,10 +1356,67 @@ Object.keys(NOMI).forEach(k => {
 });
 
 // ---------- KICK E ASPETTO ----------
+// ---------- KICK: basta il nome del canale ----------
+function kickDaTesto(t){
+  t = String(t || '').trim(); let ch = 0, room = 0, slug = '';
+  try { const j = JSON.parse(t); ch = Number(j.id) || 0; room = Number(j.chatroom && j.chatroom.id) || 0; slug = j.slug || ''; } catch {}
+  if (!ch){ const m = t.match(/"id"\s*:\s*(\d+)/); if (m) ch = Number(m[1]); }
+  if (!room){ const m = t.match(/"chatroom"\s*:\s*\{[^{}]*?"id"\s*:\s*(\d+)/); if (m) room = Number(m[1]); }
+  if (!slug){ const m = t.match(/"slug"\s*:\s*"([^"]+)"/); if (m) slug = m[1]; }
+  return { ch, room, slug };
+}
+function nomeKick(v){ return String(v || '').trim().replace(/^https?:\/\/(www\.)?kick\.com\//i, '').replace(/^@/, '').split(/[/?#\s]/)[0].toLowerCase(); }
+function impostaKick(ch, room, nome){
+  S.kickChannelId = Number(ch) || 0; S.kickChatroomId = Number(room) || 0;
+  if (nome !== undefined) S.kickNome = nome;
+  $('kickCh').value = S.kickChannelId || ''; $('kickRoom').value = S.kickChatroomId || '';
+  $('kickIncolla').value = ''; $('kickManuale').style.display = 'none';
+  salva(); aggiornaKick();
+}
+function aggiornaKick(forzaForm){
+  const ok = !!(S.kickChannelId && S.kickChatroomId);
+  const st = $('kickStato');
+  if (ok){ st.className = 'ok'; st.innerHTML = '✔ Kick collegato' + (S.kickNome ? ' · canale <b>' + esc(S.kickNome) + '</b>' : '') + ` <span class="aiuto">(n. ${S.kickChannelId} / chat ${S.kickChatroomId})</span>`; }
+  else { st.className = 'vuoto'; st.textContent = 'Non collegato.'; }
+  $('kickForm').style.display = (!ok || forzaForm) ? '' : 'none';
+  $('kickCambia').style.display = ok && !forzaForm ? '' : 'none';
+  $('kickEsci').style.display = ok ? '' : 'none';
+  aggiornaRiepilogo();
+}
+$('kickNome').value = S.kickNome || '';
+$('kickCollega').onclick = async () => {
+  const nome = nomeKick($('kickNome').value);
+  if (!nome){ alert('Scrivi il nome del canale Kick (es. cuzzi00)'); $('kickNome').focus(); return; }
+  $('kickNome').value = nome;
+  const url = 'https://kick.com/api/v2/channels/' + encodeURIComponent(nome);
+  $('kickCollega').disabled = true; $('kickStato').className = 'vuoto'; $('kickStato').textContent = 'Cerco il canale…';
+  let dati = null;
+  try {
+    const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 8000);
+    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    if (r.status === 404){ $('kickCollega').disabled = false; aggiornaKick(true); alert('Il canale “' + nome + '” non esiste su Kick: controlla il nome.'); return; }
+    if (r.ok) dati = kickDaTesto(await r.text());
+  } catch {}
+  $('kickCollega').disabled = false;
+  if (dati && dati.ch && dati.room){ impostaKick(dati.ch, dati.room, dati.slug || nome); return; }
+  // Kick blocca la lettura diretta: chiedo di incollare il testo della pagina
+  $('kickApri').href = url;
+  $('kickManuale').style.display = '';
+  aggiornaKick(true);
+  $('kickStato').className = 'vuoto'; $('kickStato').textContent = 'Ancora un passaggio: segui le istruzioni qui sotto.';
+};
+$('kickIncolla').oninput = e => {
+  const d = kickDaTesto(e.target.value);
+  if (d.ch && d.room) impostaKick(d.ch, d.room, d.slug || nomeKick($('kickNome').value));
+  else if (e.target.value.trim().length > 20) $('kickStato').textContent = 'Non trovo i numeri in questo testo: assicurati di aver copiato TUTTO il testo della pagina.';
+};
+$('kickCambia').onclick = () => aggiornaKick(true);
+$('kickEsci').onclick = () => { if (confirm('Scollegare Kick? Gli alert di Kick non arriveranno più.')) impostaKick(0, 0, ''); };
+
 $('kickCh').value = S.kickChannelId || '';
 $('kickRoom').value = S.kickChatroomId || '';
-$('kickCh').oninput = e => { S.kickChannelId = Number(e.target.value) || 0; salva(); };
-$('kickRoom').oninput = e => { S.kickChatroomId = Number(e.target.value) || 0; salva(); };
+$('kickCh').oninput = e => { S.kickChannelId = Number(e.target.value) || 0; salva(); aggiornaKick(true); };
+$('kickRoom').oninput = e => { S.kickChatroomId = Number(e.target.value) || 0; salva(); aggiornaKick(true); };
 $('posizione').value = S.posizione;
 $('posizione').onchange = e => { S.posizione = e.target.value; salva(); };
 $('durata').value = S.durataAlertSecondi; $('durataV').textContent = S.durataAlertSecondi;
@@ -1290,12 +1529,78 @@ function copia(testo, conferma){
   }
 }
 $('copiaLink').onclick = () => {
-  if (!token && !S.kickChannelId){ alert('Prima collega Twitch o inserisci i numeri di Kick.'); return; }
+  if (!token && !S.kickChannelId){ alert('Prima collega Twitch o Kick nella scheda 🔗 Collegamenti.'); return; }
   const l = linkOverlay(false); ultimoLinkCopiato = l; mem.set('ultimoLink', l);
-  copia(l, 'Link copiato ✔ Incollalo in Moblin (widget Browser).\n\nNon mostrarlo in live: contiene la tua chiave Twitch.');
+  copia(l, 'Link copiato ✔ Incollalo in Moblin (widget Browser).' +
+    (collegato() ? '\n\nDa ora in poi basta premere “💾 Salva”: Moblin si aggiorna da solo, il link non va più cambiato (solo se ricolleghi Twitch).' : '') +
+    '\n\nNon mostrarlo in live: contiene la tua chiave Twitch.');
+  if (collegato() && mem.get('ultimoSalvato') !== firmaImpostazioni()) salvaSuSito();
   salva();
 };
 $('copiaDebug').onclick = () => copia(linkOverlay(true), 'Link diagnostica copiato ✔ Mostra un riquadro con tutto quello che arriva. Usalo solo per le prove.');
+
+// dalle impostazioni dell'overlay (link o impostazioni.json) a quelle della pagina
+function applicaImpostazioni(U, pagina){
+  const semplici = ['kickChannelId', 'kickChatroomId', 'kickNome', 'durataAlertSecondi', 'volume', 'posizione', 'riscattabiliConRiquadro',
+    'pausaCoda', 'ttsBits', 'ttsMin', 'ttsMotore', 'ttsNome', 'ttsVel', 'ttsMax', 'ttsVietate', 'twLogin', 'comandiRiquadro'];
+  semplici.forEach(k => { if (U[k] !== undefined) S[k] = U[k]; });
+  if (U.suoni) S.suoni = { ...S.suoni, ...U.suoni };
+  if (U.attivi) S.attivi = { ...S.attivi, ...U.attivi };
+  if (U.immagini) S.immagini = { ...S.immagini, ...U.immagini };
+  if (U.riscattabili && typeof U.riscattabili === 'object'){
+    const img = U.riscattabiliImg || {};
+    const pt = U.riscattabiliPiatt || {};
+    S.riscattabili = Object.entries(U.riscattabili).map(([nome, file]) => ({ nome, file: file || '', img: img[nome] || '', piatt: pt[nome] || 'tutte' }));
+  }
+  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30 }));
+  if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
+  if (pagina && pagina.clientId && !S.clientId) S.clientId = pagina.clientId;
+}
+
+// ---------- IMPOSTAZIONI SUL SITO (impostazioni.json) ----------
+// L'overlay in Moblin legge questo file ogni minuto: basta premere "Salva", senza ricopiare il link.
+const FILE_IMPOSTAZIONI = 'impostazioni.json';
+const firmaImpostazioni = () => JSON.stringify(perOverlay());
+let salvataggioInCorso = false;
+async function salvaSuSito(){
+  if (salvataggioInCorso) return;
+  if (!collegato()){
+    alert('Per salvare sul sito collega prima GitHub (scheda 🔗 Collegamenti).\n\nNel frattempo puoi usare “📋 Link” e ricopiarlo in Moblin come prima.');
+    mostraTab('collegamenti'); return;
+  }
+  salvataggioInCorso = true; $('salvaSito').disabled = true;
+  const msg = $('linkMsg'); msg.className = 'msg';
+  const firma = firmaImpostazioni();
+  try {
+    const dati = JSON.stringify({ versione: 1, salvato: new Date().toISOString(), impostazioni: perOverlay(),
+      pagina: { clientId: S.clientId || '' } }, null, 1);
+    const blob = new Blob([dati], { type: 'application/json' });
+    const chiave = (await sha1(await blob.arrayBuffer())) + ':' + FILE_IMPOSTAZIONI;
+    await pubblica(async (digest, nuovi) => { digest['/' + FILE_IMPOSTAZIONI] = chiave; nuovi[chiave] = { path: '/' + FILE_IMPOSTAZIONI, blob }; },
+      'Salvo le impostazioni…', msg);
+    mem.set('ultimoSalvato', firma);
+    msg.innerHTML = '✅ Salvato! In Moblin si aggiorna da solo tra circa 1–2 minuti.';
+  } catch (e){
+    msg.innerHTML = '<span class="avviso">⚠️ Non salvato: ' + esc(e.message) + '</span>';
+  }
+  salvataggioInCorso = false; $('salvaSito').disabled = false;
+}
+$('salvaSito').onclick = salvaSuSito;
+
+// al primo avvio su un dispositivo nuovo: recupera le impostazioni salvate sul sito
+async function recuperaDalSito(forza){
+  try {
+    const r = await fetch(redirect + FILE_IMPOSTAZIONI + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = await r.json();
+    if (!j || !j.impostazioni) return false;
+    if (!forza && mem.get('impostazioni')) return false;
+    applicaImpostazioni(j.impostazioni, j.pagina);
+    mem.set('impostazioni', JSON.stringify(S));
+    mem.set('ultimoSalvato', JSON.stringify(j.impostazioni));
+    return true;
+  } catch { return false; }
+}
 
 // ---------- IMPORTA DA UN VECCHIO LINK ----------
 $('importaVai').onclick = () => {
@@ -1317,30 +1622,71 @@ $('importaVai').onclick = () => {
     while (c.length % 4) c += '=';
     U = JSON.parse(decodeURIComponent(escape(atob(c))));
   } catch { alert('Non riesco a leggere le impostazioni da questo link: forse è stato copiato solo in parte. Riprova a copiarlo tutto.'); return; }
-  const semplici = ['kickChannelId', 'kickChatroomId', 'durataAlertSecondi', 'volume', 'posizione', 'riscattabiliConRiquadro',
-    'pausaCoda', 'ttsBits', 'ttsMin', 'ttsMotore', 'ttsNome', 'ttsVel', 'ttsMax', 'ttsVietate', 'twLogin', 'comandiRiquadro'];
-  semplici.forEach(k => { if (U[k] !== undefined) S[k] = U[k]; });
-  if (U.suoni) S.suoni = { ...S.suoni, ...U.suoni };
-  if (U.attivi) S.attivi = { ...S.attivi, ...U.attivi };
-  if (U.immagini) S.immagini = { ...S.immagini, ...U.immagini };
-  if (U.riscattabili && typeof U.riscattabili === 'object'){
-    const img = U.riscattabiliImg || {};
-    S.riscattabili = Object.entries(U.riscattabili).map(([nome, file]) => ({ nome, file: file || '', img: img[nome] || '' }));
-  }
-  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30 }));
-  if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
+  applicaImpostazioni(U);
   const tw = mt ? mt[1] : null;
   if (tw) mem.set('twToken', tw);
   mem.set('impostazioni', JSON.stringify(S));
   mem.del('ultimoLink');
-  alert('Impostazioni importate ✔' + (tw ? '\nAnche Twitch è collegata.' : '') + '\n\nLa pagina si ricarica: poi premi “Copia link” e mettilo in Moblin.');
+  alert('Impostazioni importate ✔' + (tw ? '\nAnche Twitch è collegata.' : '') + '\n\nLa pagina si ricarica: poi premi “💾 Salva” (con GitHub collegato) oppure “📋 Link” e mettilo in Moblin.');
   location.reload();
 };
 
+// ---------- AGGIORNAMENTI ----------
+// se sul sito c'è una versione nuova (GitHub Pages può far vedere quella vecchia per qualche minuto) lo dico e la carico al tocco
+const RE_VER = new RegExp('const VERSIONE' + " = '([^']+)'");
+async function controllaAggiornamenti(){
+  const nuova = async (file) => {
+    try { const r = await fetch(file + '?controllo=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null;
+          const m = (await r.text()).match(RE_VER); return m ? m[1] : null; } catch { return null; }
+  };
+  const vi = await nuova(location.pathname.replace(/[^/]*$/, '') + 'index.html');
+  const vo = await nuova(location.pathname.replace(/[^/]*$/, '') + 'overlay.html');
+  let box = $('avvisoVersione');
+  if (vi && vi !== VERSIONE){
+    if (!box){ box = document.createElement('div'); box.id = 'avvisoVersione'; box.className = 'avviso'; box.style.margin = '10px 0'; document.querySelector('main').prepend(box); }
+    box.innerHTML = `🆕 È disponibile una versione nuova di questa pagina (${esc(vi)}). <button type="button" class="piccolo">Aggiorna ora</button>`;
+    box.querySelector('button').onclick = () => location.replace(location.pathname + '?v=' + encodeURIComponent(vi) + location.hash);
+  } else if (box) box.remove();
+  $('versioneTesto').textContent = 'Versione ' + VERSIONE + (vo && vo !== VERSIONE ? ' · overlay sul sito ' + vo : '');
+}
+
+// ---------- SCHEDE ----------
+function mostraTab(t){
+  if (!document.querySelector(`.schede [data-tab="${t}"]`)) t = 'collegamenti';
+  document.querySelectorAll('.card[data-tab]').forEach(c => { c.style.display = c.dataset.tab === t ? '' : 'none'; });
+  document.querySelectorAll('.schede button').forEach(b => b.classList.toggle('attiva', b.dataset.tab === t));
+  const btn = document.querySelector(`.schede [data-tab="${t}"]`);
+  const nav = $('schede'); nav.scrollTo({ left: btn.offsetLeft - nav.clientWidth / 2 + btn.clientWidth / 2, behavior: 'smooth' });
+  mem.set('tab', t);
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll('.schede button').forEach(b => { b.onclick = () => mostraTab(b.dataset.tab); });
+document.addEventListener('click', e => { const a = e.target.closest('[data-vai]'); if (a){ e.preventDefault(); mostraTab(a.dataset.vai); } });
+
+// ---------- RIEPILOGO COLLEGAMENTI ----------
+function aggiornaRiepilogo(){
+  if (!$('riepilogo')) return;
+  const gh = collegato(), tw = !!(token && twInfo), kk = !!(S.kickChannelId && S.kickChatroomId);
+  const voci = [
+    ['cardGitHub', '🐙', 'GitHub', gh, 'collegato', 'non collegato · serve per caricare i file', 'chipGitHub'],
+    ['cardTwitch', '🟣', 'Twitch', tw, 'collegata' + (twInfo ? ' come ' + esc(twInfo.login) : ''), token ? 'controllo…' : 'non collegata', 'chipTwitch'],
+    ['cardKick', '🟢', 'Kick', kk, 'collegato' + (S.kickNome ? ' · ' + esc(S.kickNome) : ''), 'non collegato', 'chipKick']
+  ];
+  $('riepilogo').innerHTML = voci.map(v => `<div class="rRiga ${v[3] ? 'ok' : 'ko'}" data-card="${v[0]}">${v[1]} <b>${v[2]}</b><span>${v[3] ? '✔ ' + v[4] : '✖ ' + v[5]}</span></div>`).join('');
+  $('riepilogo').querySelectorAll('.rRiga').forEach(r => { r.onclick = () => $(r.dataset.card).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  voci.forEach(v => { const c = $(v[6]); c.className = 'statoChip ' + (v[3] ? 'ok' : 'ko'); c.textContent = v[3] ? '✔ collegato' : 'da collegare'; });
+  $('palCollegamenti').style.display = (gh && (tw || kk)) ? 'none' : '';
+}
+
 // ---------- AVVIO ----------
 disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); salva();
+mostraTab(mem.get('tab') || 'collegamenti');
+if (dispositivoNuovo) recuperaDalSito(true).then(ok => { if (ok) location.reload(); });
+aggiornaKick();
 avviaGitHub();
 controllaTwitch();
+controllaAggiornamenti();
+setInterval(controllaAggiornamenti, 2 * 60 * 1000);
 </script>
 </body>
 </html>
