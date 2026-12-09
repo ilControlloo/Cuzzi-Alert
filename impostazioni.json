@@ -1,0 +1,170 @@
+{
+ "versione": 1,
+ "salvato": "2026-12-09T21:08:54.129Z",
+ "impostazioni": {
+  "kickChannelId": 107633678,
+  "kickChatroomId": 107344171,
+  "durataAlertSecondi": 6,
+  "volume": 0.65,
+  "posizione": "alto",
+  "riscattabiliConRiquadro": true,
+  "suoni": {
+   "follow": "beep-beep.mp3",
+   "sub": "o-mai-gooodd-waaaww.mp3",
+   "resub": "o-mai-gooodd-waaaww.mp3",
+   "gift": "o-mai-gooodd-waaaww.mp3",
+   "bits": "sparkle.mp3",
+   "kicks": "sparkle.mp3",
+   "raid": "suono-raid.mp3",
+   "premio": ""
+  },
+  "attivi": {
+   "follow": true,
+   "sub": true,
+   "resub": true,
+   "gift": true,
+   "bits": true,
+   "kicks": true,
+   "raid": true,
+   "premio": true
+  },
+  "riscattabili": {
+   "118🚑": "cuzzi-118.ogg",
+   "NON SCRIVERE MENTRE GUIDI!🛞": "non-scrivere-mentre-guidi.mp3",
+   "Non si capisce più niente!👴🏻": "nonsicapiscepiuniente.mp3",
+   "VADA VADA!📢": "vada-vada-via-veloce.mp3",
+   "Momento di Panico!😱": "momento-di-panico.mp3",
+   "CUCUMBERS!🥒": "i-cucumbers.mp3",
+   "Fettine di vitello🥩": "fettinedivitello.mp3",
+   "ARTE POVERAH☝🏼🫷🏼": "arte-poverah.mp3",
+   "Bombastic side eye👀": "bombastic-side-eye.mp3",
+   "Santa Cuzzi 👼🏼": "suono-premio.mp3",
+   "Come ti senti?": "",
+   "Ban della parola IRL🚫": "",
+   "Ban della voce IRL🤐": "",
+   "Respira 🌬️": "sospiro.mp3",
+   "Consigliami un gioco!🎮": "soldi-super-mario.mp3",
+   "Bevi💧": "water-gulp-minecraft.mp3"
+  },
+  "pausaCoda": 1,
+  "immagini": {
+   "follow": "",
+   "sub": "",
+   "resub": "",
+   "gift": "",
+   "bits": "",
+   "kicks": "",
+   "raid": "",
+   "premio": ""
+  },
+  "riscattabiliImg": {
+   "Santa Cuzzi 👼🏼": "apparizione-divina-alert-trasparente.webm",
+   "Come ti senti?": "come-ti-senti.mov"
+  },
+  "riscattabiliPiatt": {},
+  "twLogin": "cuzzi00",
+  "comandi": [
+   {
+    "c": "!nina",
+    "s": "",
+    "a": "se-lovo.mov",
+    "chi": "tutti",
+    "cd": 30
+   },
+   {
+    "c": "!vabene",
+    "s": "va-bene-lo-stessoooooo.mp3",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30
+   },
+   {
+    "c": "!schiuma",
+    "s": "",
+    "a": "la-bovva.mov",
+    "chi": "tutti",
+    "cd": 30
+   },
+   {
+    "c": "!sedile",
+    "s": "",
+    "a": "elenco-salvini.mov",
+    "chi": "tutti",
+    "cd": 30
+   },
+   {
+    "c": "!ultimacena",
+    "s": "",
+    "a": "ultima-cena.mp4",
+    "chi": "tutti",
+    "cd": 30
+   }
+  ],
+  "comandiRiquadro": false,
+  "ruota": {
+   "attiva": true,
+   "spicchi": [
+    "2 schiaffi",
+    "1 bacino",
+    "1 clacsonata",
+    "Daily calzino",
+    "Pacco in faccia",
+    "Scegli titolo canzone",
+    "Ritenta!",
+    "Radio Maria per 5 min"
+   ],
+   "img": "",
+   "colori": [
+    "#9b6dff",
+    "#e8dcff",
+    "#7a4fe0",
+    "#c9a7ff",
+    "#5b34b0",
+    "#f1e8ff",
+    "#9b6dff",
+    "#e8dcff"
+   ],
+   "suoniSpicchi": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "animSpicchi": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "comando": "!ruota",
+   "chi": "sub",
+   "cd": 10,
+   "cmdPremi": "!premi",
+   "chiPremi": "mod",
+   "premio": "Ruota della Fortuna🍀",
+   "suonoGiro": "spin-7-secondi.mp3",
+   "suonoFine": "win-sound-spin.mp3",
+   "durata": 7,
+   "resta": 6,
+   "voce": false
+  },
+  "ttsBits": true,
+  "ttsMin": 1,
+  "ttsMotore": "google",
+  "ttsNome": false,
+  "ttsVel": 1,
+  "ttsMax": 150,
+  "ttsVietate": "negro, negri, frocio, froci, troia, puttana, zoccola, ricchione "
+ },
+ "pagina": {
+  "clientId": ""
+ }
+}
