@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-09b';
+const VERSIONE = '2026-12-09c';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -129,7 +129,7 @@ const VERSIONE = '2026-12-09b';
     suoni: { follow:'segui-cuzzi.mp3', sub:'art-attack-finale.mp3', resub:'art-attack-finale.mp3', gift:'art-attack-finale.mp3',
              bits:'sparkle.mp3', kicks:'sparkle.mp3', raid:'dinkleberg.mp3', premio:'suono-premio.mp3' },
     riscattabili: {}, riscattabiliConRiquadro: true,
-    immagini: {}, riscattabiliImg: {}, riscattabiliPiatt: {},
+    immagini: {}, riscattabiliImg: {}, riscattabiliPiatt: {}, effetti: {},
     twLogin: '', comandi: [], comandiRiquadro: false,
     ruota: null,
     attivi: { follow:true, sub:true, resub:true, gift:true, bits:true, kicks:true, raid:true, premio:true },
@@ -213,6 +213,63 @@ const VERSIONE = '2026-12-09b';
     if (a.tipo === 'premio'){ const f = perPremio(perPiattaforma(C.riscattabiliImg, a.piattaforma), a.premio); if (f) return f; }
     return (C.immagini || {})[a.tipo] || '';
   }
+  // ---------------- TRASPARENZA DEI VIDEO (WebGL) ----------------
+  // modo "verde": toglie il green screen (chroma key) · modo "doppio": video largo il doppio, colore a sinistra e maschera a destra
+  const TRASP_VS = 'attribute vec2 p; varying vec2 v; void main(){ v = vec2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5); gl_Position = vec4(p, 0.0, 1.0); }';
+  const TRASP_FS = [
+    'precision mediump float; varying vec2 v; uniform sampler2D t; uniform int modo; uniform vec3 chiave; uniform float tol; uniform float morb;',
+    'vec2 cbcr(vec3 c){ float y = dot(c, vec3(0.299, 0.587, 0.114)); return vec2((c.b - y) * 0.565, (c.r - y) * 0.713); }',
+    'void main(){',
+    '  if (modo == 2){',
+    '    vec3 c = texture2D(t, vec2(v.x * 0.5, v.y)).rgb;',
+    '    float a = texture2D(t, vec2(0.5 + v.x * 0.5, v.y)).r;',
+    '    gl_FragColor = vec4(c * a, a);',
+    '  } else {',
+    '    vec3 c = texture2D(t, v).rgb;',
+    '    float a = smoothstep(tol, tol + morb, distance(cbcr(c), cbcr(chiave)));',
+    '    float m = max(c.r, c.b);',
+    '    if (chiave.g > max(chiave.r, chiave.b) && c.g > m) c.g = mix(m, c.g, a);',   // toglie il riflesso verde dai bordi
+    '    gl_FragColor = vec4(c * a, a);',
+    '  }',
+    '}'].join('\n');
+  function hexRgb(h){ const n = parseInt(String(h || '#00ff00').replace('#', ''), 16) || 0x00ff00; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+  function creaTrasparenza(video, eff){
+    const cv = document.createElement('canvas');
+    const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true }) || cv.getContext('experimental-webgl');
+    if (!gl) return null;
+    const sh = (tipo, src) => { const o = gl.createShader(tipo); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, TRASP_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, TRASP_FS));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]
+      .forEach(([k, val]) => gl.texParameteri(gl.TEXTURE_2D, k, val));
+    gl.uniform1i(gl.getUniformLocation(pr, 'modo'), eff.modo === 'doppio' ? 2 : 1);
+    gl.uniform3fv(gl.getUniformLocation(pr, 'chiave'), hexRgb(eff.colore));
+    gl.uniform1f(gl.getUniformLocation(pr, 'tol'), Math.max(0, Number(eff.tol ?? 0.12)));
+    gl.uniform1f(gl.getUniformLocation(pr, 'morb'), Math.max(0.005, Number(eff.morb ?? 0.08)));
+    let attivo = true;
+    const disegna = () => {
+      if (!attivo) return;
+      if (video.readyState >= 2 && video.videoWidth){
+        const w = eff.modo === 'doppio' ? Math.round(video.videoWidth / 2) : video.videoWidth, h = video.videoHeight;
+        if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video); } catch {}
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      requestAnimationFrame(disegna);
+    };
+    requestAnimationFrame(disegna);
+    cv.ferma = () => { attivo = false; };
+    return cv;
+  }
+
   // crea l'animazione (muta, in loop) — le GIF ripartono sempre dall'inizio
   function creaAnim(file, loop = true){
     const url = /^https?:/.test(file) ? file : encodeURIComponent(file);
@@ -223,6 +280,20 @@ const VERSIONE = '2026-12-09b';
       v.style.display = 'none';
       v.addEventListener('loadedmetadata', () => { if (v.videoWidth > 0) v.style.display = ''; });
       v.addEventListener('error', () => log('Animazione non trovata:', file));
+      // trasparenza (togli il verde / video doppio): il video si disegna su un canvas trasparente
+      const eff = (C.effetti || {})[file];
+      if (eff && (eff.modo === 'verde' || eff.modo === 'doppio')){
+        const cv = creaTrasparenza(v, eff);
+        if (cv){
+          cv.className = 'media'; cv.style.display = 'none';
+          v.addEventListener('loadeddata', () => { cv.style.display = ''; });
+          v.src = url; v.play().catch(() => {});
+          cv.pause = () => { v.pause(); cv.ferma(); };
+          cv._video = v;
+          return cv;
+        }
+        log('Trasparenza non disponibile (WebGL assente): mostro il video così com\'è');
+      }
       v.src = url; v.play().catch(() => {});
       return v;
     }
@@ -340,7 +411,8 @@ const VERSIONE = '2026-12-09b';
       const altrove = !trovato && perPremio(C.riscattabili, a.premio) !== undefined;
       log('Riscattabile ' + (a.piattaforma || '') + ' “' + (a.premio || '') + '”:',
         trovato ? 'trovato' : altrove ? 'c\'è, ma è impostato solo per l\'altra piattaforma → uso suono e animazione base'
-                : 'NON trovato tra quelli impostati (controlla il nome) → uso suono e animazione base',
+                : 'NON trovato tra quelli impostati (controlla il nome) → uso suono e animazione base · impostati per ' + (a.piattaforma || '') + ': ' +
+                  (Object.keys(perPiattaforma(C.riscattabili, a.piattaforma)).join(' · ') || 'nessuno'),
         '· suono:', (videoConAudio ? 'audio del video ' + fileAnim : fileSuono) || 'nessuno', '· animazione:', fileAnim || 'nessuna');
     }
     const blocco = document.createElement('div');
@@ -522,7 +594,7 @@ const VERSIONE = '2026-12-09b';
     const voce = (async () => { await fine.fine; if (ru.voce) await parla('È uscito: ' + spicchi[scelto], C); })();
     await Promise.all([attendi(Math.max(2, Number(ru.resta) || 6) * 1000), voce]);
     box.classList.add('esce'); await attendi(450);
-    if (animEl){ const m = animEl.firstChild; if (m && m.pause) m.pause(); }
+    if (animEl){ const m = animEl.firstChild; if (m && m.pause) m.pause(); }   // vale anche per i canvas trasparenti
     box.remove();
   }
 
@@ -779,18 +851,30 @@ const VERSIONE = '2026-12-09b';
 
   const nomeDi = (...xs) => xs.find(x => typeof x === 'string' && x) || 'Qualcuno';
 
+  // lo stesso evento può arrivare da più canali Kick insieme: lo scarto solo se identico entro 4 secondi
+  const recentiKick = new Map();
+  function giaVistoKick(chiave, ms = 4000){
+    const ora = Date.now();
+    for (const [k, t] of recentiKick) if (ora - t > ms) recentiKick.delete(k);
+    if (recentiKick.has(chiave)) return true;
+    recentiKick.set(chiave, ora); return false;
+  }
+  const normKick = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   function kickEvent(nomeEvento, d){
     const ev = String(nomeEvento).replace(/^App\\Events\\/, '').replace(/^App\\\\Events\\\\/, '');
     if (DEBUG && ev !== 'ChatMessageEvent') log('Kick evento:', ev, d);
     const P = 'KICK';
-    const id = 'k-' + ev + '-' + (d.id || d.created_at || '') + '-' + JSON.stringify(d).length;
+    // id unico: con l'id di Kick se c'è, altrimenti uno nuovo (i doppioni li filtra giaVistoKick)
+    if (ev !== 'ChatMessageEvent' && giaVistoKick(ev + '|' + JSON.stringify(d))) return;
+    const id = 'k-' + ev + '-' + (d.id ? d.id : Date.now() + '-' + Math.random().toString(36).slice(2));
 
     // Messaggi di chat: alcuni riscatti arrivano come messaggio speciale
     if (ev === 'ChatMessageEvent'){
       const meta = d.metadata || {};
       if (meta.reward_title || meta.reward?.title){
         const titolo = meta.reward_title || meta.reward.title;
-        accoda({ id: 'k-msg-' + d.id, tipo: 'premio', titolo: 'Riscattabile', nome: nomeDi(meta.username, d.sender?.username),
+        if (!giaVistoKick('premio|' + normKick(titolo) + '|' + normKick(nomeDi(meta.username, d.sender?.username))))
+        accoda({ id: 'k-msg-' + (d.id || Date.now()), tipo: 'premio', titolo: 'Riscattabile', nome: nomeDi(meta.username, d.sender?.username),
           premio: titolo, dettaglio: titolo + (meta.user_input ? ` · ${meta.user_input}` : ''), piattaforma: P });
       }
       const tipi = ((d.sender?.identity?.badges) || []).map(x => String(x.type || '').toLowerCase());
@@ -802,6 +886,8 @@ const VERSIONE = '2026-12-09b';
     }
     if (/Reward|Redeem/i.test(ev)){
       const titolo = d.reward_title || d.reward?.title || d.title || 'Premio';
+      // stesso riscatto arrivato anche come messaggio di chat: non lo ripeto
+      if (giaVistoKick('premio|' + normKick(titolo) + '|' + normKick(nomeDi(d.username, d.user_display_name, d.user?.username, d.redeemer?.username, d.sender?.username)))) return;
       const input = d.user_input || d.input || d.message || '';
       return accoda({ id, tipo: 'premio', titolo: 'Riscattabile',
         nome: nomeDi(d.username, d.user_display_name, d.user?.username, d.redeemer?.username, d.sender?.username),

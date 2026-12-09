@@ -31,6 +31,14 @@
   details.come ol{padding-left:1.3em;margin:.5em 0}details.come li{margin:.35em 0}details.come a{color:var(--lilla)}
   textarea{width:100%;font:inherit;padding:.7em .8em;border-radius:10px;background:#0e0717;color:#efe6ff;border:1px solid var(--bordo);box-sizing:border-box}
   .piattaforma{font-size:.8rem;padding:.45em .5em}
+  .effRiga{border:1px solid var(--bordo);border-radius:12px;padding:8px;margin:0 0 8px}
+  .effRiga .effTesta{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+  .effRiga .effNome{font-weight:700;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .effRiga select{width:auto}
+  .effAnte{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .effAnte canvas,.effAnte video{width:100%;height:auto;border-radius:8px;display:block}
+  .scacchi{background:repeating-conic-gradient(#3a2a52 0 25%, #1e1230 0 50%) 0 0/18px 18px;border-radius:8px}
+  .effAnte .orig{cursor:crosshair}
   h1{font-size:1.6rem;margin:.2em 0;color:var(--lilla)}
   h2{font-size:1.1rem;margin:0 0 .3em;color:var(--lilla);display:flex;align-items:center;gap:.5em}
   .card{background:var(--card);border:1px solid var(--bordo);border-radius:16px;padding:16px;margin:14px 0}
@@ -249,6 +257,16 @@
     <div id="eliminaBox" style="display:none"></div>
   </div>
 
+  <div class="card" data-tab="file">
+    <h2>🪄 Trasparenza dei video</h2>
+    <p class="aiuto">Per ogni video scegli come renderlo trasparente quando compare in live:<br>
+      🟩 <b>Togli il verde</b>: per i video con green screen. Apri l'anteprima e <b>tocca lo sfondo verde</b> nel riquadro di sinistra
+      per prendere il colore esatto, poi regola la tolleranza finché il verde sparisce senza mangiare i bordi.<br>
+      🌓 <b>Video doppio</b>: video largo il doppio, con il colore a sinistra e la maschera in bianco e nero a destra
+      (come l'alert di Santa Cuzzi). Trasparenza perfetta, funziona anche su iPhone.</p>
+    <div id="listaEffetti"></div>
+  </div>
+
   <!-- RISCATTABILI -->
   <div class="card" data-tab="riscattabili">
     <h2>🎁 Riscattabili</h2>
@@ -428,7 +446,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-09b';
+const VERSIONE = '2026-12-09c';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -442,6 +460,7 @@ const PREDEFINITE = {
   immagini: { follow:'', sub:'', resub:'', gift:'', bits:'', kicks:'', raid:'', premio:'' },
   riscattabili: [], // [{nome, file, img}]
   twLogin: '', kickNome: 'cuzzi00',
+  effetti: {},       // { 'video.mp4': { modo: 'verde'|'doppio', colore, tol, morb } }
   comandi: [],       // [{c:'!sirena', file, img, chi:'tutti', cd:30}]
   comandiRiquadro: false,
   ruota: { attiva: true, spicchi: ['Premio 1','Premio 2','Premio 3','Premio 4','Premio 5','Premio 6'], img: '',
@@ -461,6 +480,7 @@ S = { ...PREDEFINITE, ...S, suoni:{...PREDEFINITE.suoni, ...(S.suoni||{})}, atti
       immagini:{...PREDEFINITE.immagini, ...(S.immagini||{})} };
 if (!Array.isArray(S.riscattabili)) S.riscattabili = [];
 if (!Array.isArray(S.comandi)) S.comandi = [];
+if (!S.effetti || typeof S.effetti !== 'object') S.effetti = {};
 S.ruota = { ...PREDEFINITE.ruota, ...(S.ruota || {}) };
 if (!Array.isArray(S.ruota.spicchi) || S.ruota.spicchi.length < 2) S.ruota.spicchi = [...PREDEFINITE.ruota.spicchi];
 if (!Array.isArray(S.ruota.colori)) S.ruota.colori = [];
@@ -495,6 +515,7 @@ function perOverlay(){
     durataAlertSecondi: S.durataAlertSecondi, volume: S.volume, posizione: S.posizione,
     riscattabiliConRiquadro: S.riscattabiliConRiquadro, suoni: S.suoni, attivi: S.attivi, riscattabili: risc,
     pausaCoda: S.pausaCoda, immagini: S.immagini, riscattabiliImg: riscImg, riscattabiliPiatt: riscPiatt,
+    effetti: Object.fromEntries(Object.entries(S.effetti).filter(([f, e]) => e && (e.modo === 'verde' || e.modo === 'doppio'))),
     twLogin: (S.twLogin || '').trim().toLowerCase(),
     comandi: S.comandi.map(c => ({ c: normCmd(c.c), s: c.file || '', a: c.img || '', chi: c.chi || 'tutti', cd: Math.max(0, Number(c.cd) || 0) })).filter(c => c.c),
     comandiRiquadro: !!S.comandiRiquadro,
@@ -901,7 +922,7 @@ async function caricaElencoAudio(){
     audioFiles = usati();
   }
   if (!ghToken && st.className === 'ok') st.textContent += ' · collega GitHub per caricarne di nuovi';
-  disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota();
+  disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaEffetti(); controllaRiscattabili();
   if ($('eliminaBox').style.display !== 'none') disegnaElimina();
 }
 $('aggiornaAudio').onclick = caricaElencoAudio;
@@ -1012,6 +1033,7 @@ async function elimina(f){
     Object.keys(S.immagini).forEach(k => { if (S.immagini[k] === f) S.immagini[k] = ''; });
     S.riscattabili.forEach(r => { if (r.file === f) r.file = ''; if (r.img === f) r.img = ''; });
     S.comandi.forEach(c => { if (c.file === f) c.file = ''; if (c.img === f) c.img = ''; });
+    delete S.effetti[f];
     ['img', 'suonoGiro', 'suonoFine'].forEach(k => { if (S.ruota[k] === f) S.ruota[k] = ''; });
     ['suoniSpicchi', 'animSpicchi'].forEach(k => S.ruota[k].forEach((x, i) => { if (x === f) S.ruota[k][i] = ''; }));
     disegnaCmd(); disegnaRuota();
@@ -1135,11 +1157,11 @@ function disegnaRisc(){
   S.riscattabili.forEach((r, i) => {
     const riga = document.createElement('div'); riga.className = 'riga';
     const nome = document.createElement('input'); nome.type = 'text'; nome.placeholder = 'Nome del premio'; nome.value = r.nome;
-    nome.oninput = () => { r.nome = nome.value; salva(); };
+    nome.oninput = () => { r.nome = nome.value; salva(); controllaRiscattabili(); };
     const piatt = document.createElement('select'); piatt.className = 'piattaforma';
     piatt.innerHTML = '<option value="tutte">🟣🟢 Twitch e Kick</option><option value="twitch">🟣 Solo Twitch</option><option value="kick">🟢 Solo Kick</option>';
     piatt.value = r.piatt || 'tutte';
-    piatt.onchange = () => { r.piatt = piatt.value; salva(); };
+    piatt.onchange = () => { r.piatt = piatt.value; salva(); controllaRiscattabili(); };
     piatt.style.gridColumn = '1 / -1';
     riga.append(nome, piatt,
       selectAudio(r.file, v => { r.file = v; salva(); }, () => r.nome.trim() || 'nuovo riscattabile'),
@@ -1554,6 +1576,7 @@ function applicaImpostazioni(U, pagina){
   }
   if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30 }));
   if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
+  if (U.effetti && typeof U.effetti === 'object') S.effetti = { ...U.effetti };
   if (pagina && pagina.clientId && !S.clientId) S.clientId = pagina.clientId;
 }
 
@@ -1648,6 +1671,179 @@ async function controllaAggiornamenti(){
     box.querySelector('button').onclick = () => location.replace(location.pathname + '?v=' + encodeURIComponent(vi) + location.hash);
   } else if (box) box.remove();
   $('versioneTesto').textContent = 'Versione ' + VERSIONE + (vo && vo !== VERSIONE ? ' · overlay sul sito ' + vo : '');
+}
+
+// ---------- TRASPARENZA DEI VIDEO (stesso motore WebGL dell'overlay) ----------
+const TRASP_VS = 'attribute vec2 p; varying vec2 v; void main(){ v = vec2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5); gl_Position = vec4(p, 0.0, 1.0); }';
+const TRASP_FS = [
+  'precision mediump float; varying vec2 v; uniform sampler2D t; uniform int modo; uniform vec3 chiave; uniform float tol; uniform float morb;',
+  'vec2 cbcr(vec3 c){ float y = dot(c, vec3(0.299, 0.587, 0.114)); return vec2((c.b - y) * 0.565, (c.r - y) * 0.713); }',
+  'void main(){',
+  '  if (modo == 2){',
+  '    vec3 c = texture2D(t, vec2(v.x * 0.5, v.y)).rgb;',
+  '    float a = texture2D(t, vec2(0.5 + v.x * 0.5, v.y)).r;',
+  '    gl_FragColor = vec4(c * a, a);',
+  '  } else {',
+  '    vec3 c = texture2D(t, v).rgb;',
+  '    float a = smoothstep(tol, tol + morb, distance(cbcr(c), cbcr(chiave)));',
+  '    float m = max(c.r, c.b);',
+  '    if (chiave.g > max(chiave.r, chiave.b) && c.g > m) c.g = mix(m, c.g, a);',
+  '    gl_FragColor = vec4(c * a, a);',
+  '  }',
+  '}'].join('\n');
+function hexRgb(h){ const n = parseInt(String(h || '#00ff00').replace('#', ''), 16) || 0x00ff00; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+function creaTrasparenza(video, eff){
+  const cv = document.createElement('canvas');
+  const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true }) || cv.getContext('experimental-webgl');
+  if (!gl) return null;
+  const sh = (tipo, src) => { const o = gl.createShader(tipo); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, TRASP_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, TRASP_FS));
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]
+    .forEach(([k, val]) => gl.texParameteri(gl.TEXTURE_2D, k, val));
+  const U = n => gl.getUniformLocation(pr, n);
+  cv.imposta = e => {
+    gl.uniform1i(U('modo'), e.modo === 'doppio' ? 2 : 1);
+    gl.uniform3fv(U('chiave'), hexRgb(e.colore));
+    gl.uniform1f(U('tol'), Math.max(0, Number(e.tol ?? 0.12)));
+    gl.uniform1f(U('morb'), Math.max(0.005, Number(e.morb ?? 0.08)));
+  };
+  cv.imposta(eff);
+  let attivo = true;
+  const disegna = () => {
+    if (!attivo) return;
+    if (video.readyState >= 2 && video.videoWidth){
+      const w = eff.modo === 'doppio' ? Math.round(video.videoWidth / 2) : video.videoWidth, h = video.videoHeight;
+      if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video); } catch {}
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    requestAnimationFrame(disegna);
+  };
+  requestAnimationFrame(disegna);
+  cv.ferma = () => { attivo = false; };
+  return cv;
+}
+let antepAperta = null;   // un'anteprima alla volta
+function disegnaEffetti(){
+  const box = $('listaEffetti'); if (!box) return;
+  if (antepAperta){ antepAperta(); antepAperta = null; }
+  box.innerHTML = '';
+  const video = audioFiles.filter(f => VIDEO_RE.test(f));
+  if (!video.length){ box.innerHTML = '<div class="vuoto">Non ci sono video sul sito. Caricali con “⬆️ Carica file”.</div>'; return; }
+  video.forEach(f => {
+    const e = S.effetti[f] || { modo: 'nessuno' };
+    const riga = document.createElement('div'); riga.className = 'effRiga';
+    const testa = document.createElement('div'); testa.className = 'effTesta';
+    const nome = document.createElement('span'); nome.className = 'effNome'; nome.textContent = '🎬 ' + nomeBello(f);
+    const sel = document.createElement('select');
+    sel.innerHTML = '<option value="nessuno">Nessuna trasparenza</option><option value="verde">🟩 Togli il verde</option><option value="doppio">🌓 Video doppio</option>';
+    sel.value = e.modo || 'nessuno';
+    testa.append(nome, sel);
+    const opz = document.createElement('div');
+    const ante = document.createElement('div');
+    riga.append(testa, opz, ante);
+    box.append(riga);
+
+    const corrente = () => S.effetti[f] || { modo: 'nessuno' };
+    const aggiorna = () => {
+      const x = corrente();
+      opz.innerHTML = '';
+      if (x.modo === 'verde'){
+        opz.innerHTML = `<div class="riga3" style="margin-top:6px">
+            <div><label style="margin-top:0">Colore da togliere</label><input type="color" class="effCol" value="${x.colore || '#00ff00'}" style="width:100%;height:2.4em;border:0;background:none"></div>
+            <div><label style="margin-top:0">Tolleranza: <span class="vTol"></span></label><input type="range" class="effTol" min="0" max="0.4" step="0.005"></div>
+          </div>
+          <label style="margin-top:4px">Morbidezza dei bordi: <span class="vMorb"></span></label><input type="range" class="effMorb" min="0.005" max="0.3" step="0.005">`;
+        const tol = opz.querySelector('.effTol'), morb = opz.querySelector('.effMorb'), col = opz.querySelector('.effCol');
+        tol.value = x.tol ?? 0.12; morb.value = x.morb ?? 0.08;
+        const testi = () => { opz.querySelector('.vTol').textContent = Math.round(tol.value * 250) + '%'; opz.querySelector('.vMorb').textContent = Math.round(morb.value * 333) + '%'; };
+        testi();
+        const cambia = () => { S.effetti[f] = { ...corrente(), colore: col.value, tol: Number(tol.value), morb: Number(morb.value) }; testi(); salva(); if (riga._cv) riga._cv.imposta(S.effetti[f]); };
+        tol.oninput = cambia; morb.oninput = cambia; col.oninput = cambia;
+        riga._col = col;
+      }
+      if (x.modo === 'verde' || x.modo === 'doppio'){
+        const b = bottone(riga._aperta ? '🙈 Chiudi anteprima' : '👁 Anteprima', 'sec piccolo', () => { riga._aperta ? chiudi() : apri(); aggiorna(); });
+        b.style.marginTop = '6px'; opz.append(b);
+      }
+    };
+    const chiudi = () => { if (riga._cv){ riga._cv.ferma(); riga._cv = null; } if (riga._v){ riga._v.pause(); riga._v = null; } ante.innerHTML = ''; riga._aperta = false; };
+    const apri = () => {
+      if (antepAperta) antepAperta();
+      const x = corrente();
+      const v = document.createElement('video');
+      v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.crossOrigin = 'anonymous';
+      v.src = encodeURIComponent(f); v.play().catch(() => {});
+      const cv = creaTrasparenza(v, x);
+      ante.innerHTML = '';
+      if (!cv){ ante.innerHTML = '<div class="avviso">Questo browser non supporta WebGL: niente anteprima.</div>'; return; }
+      const g = document.createElement('div'); g.className = 'effAnte';
+      const orig = document.createElement('canvas'); orig.className = 'orig'; orig.title = 'Tocca lo sfondo da togliere';
+      const ctx = orig.getContext('2d', { willReadFrequently: true });
+      const destra = document.createElement('div'); destra.className = 'scacchi'; destra.append(cv);
+      g.append(orig, destra); ante.append(g);
+      const nota = document.createElement('p'); nota.className = 'aiuto'; nota.style.margin = '.4em 0 0';
+      nota.textContent = x.modo === 'verde' ? 'A sinistra il video originale (tocca il verde per prenderne il colore), a destra come appare in live.' : 'A sinistra il video com\'è, a destra come appare in live.';
+      ante.append(nota);
+      let vivo = true;
+      const frame = () => { if (!vivo) return; if (v.readyState >= 2 && v.videoWidth){
+          const w = x.modo === 'doppio' ? v.videoWidth : v.videoWidth, h = v.videoHeight;
+          if (orig.width !== w){ orig.width = w; orig.height = h; }
+          ctx.drawImage(v, 0, 0, w, h); }
+        requestAnimationFrame(frame); };
+      requestAnimationFrame(frame);
+      orig.onclick = ev => {
+        if (corrente().modo !== 'verde') return;
+        const r = orig.getBoundingClientRect();
+        const px = Math.floor((ev.clientX - r.left) / r.width * orig.width), py = Math.floor((ev.clientY - r.top) / r.height * orig.height);
+        let d; try { d = ctx.getImageData(px, py, 1, 1).data; } catch { return; }
+        const hex = '#' + [d[0], d[1], d[2]].map(n => n.toString(16).padStart(2, '0')).join('');
+        if (riga._col){ riga._col.value = hex; riga._col.oninput(); }
+      };
+      riga._cv = cv; riga._v = v; riga._aperta = true;
+      const ferma = () => { vivo = false; chiudi(); aggiorna(); };
+      antepAperta = ferma;
+      riga._chiudiTutto = ferma;
+    };
+    sel.onchange = () => {
+      const m = sel.value;
+      if (m === 'nessuno') delete S.effetti[f];
+      else S.effetti[f] = { ...(S.effetti[f] || {}), modo: m, colore: (S.effetti[f] || {}).colore || '#00ff00',
+                            tol: (S.effetti[f] || {}).tol ?? 0.12, morb: (S.effetti[f] || {}).morb ?? 0.08 };
+      if (riga._aperta){ if (antepAperta) antepAperta(); }
+      salva(); aggiorna();
+      if (m !== 'nessuno') { apri(); aggiorna(); }
+    };
+    aggiorna();
+  });
+}
+
+// ---------- AVVISI SUI RISCATTABILI (nomi vuoti, doppi, solo emoji) ----------
+function controllaRiscattabili(){
+  const box = $('listaRisc'); if (!box) return;
+  let av = $('avvisiRisc');
+  if (!av){ av = document.createElement('div'); av.id = 'avvisiRisc'; box.parentNode.insertBefore(av, box); }
+  const norm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const msg = [];
+  const visti = {};
+  S.riscattabili.forEach(r => {
+    const n = (r.nome || '').trim();
+    if (!n) { msg.push('C\'è una riga senza nome: non funzionerà finché non scrivi il nome del premio.'); return; }
+    if (!norm(n)) msg.push('“' + n + '” è fatto solo di emoji o simboli: deve essere scritto <b>identico</b> a Twitch/Kick, meglio aggiungere anche una parola.');
+    const k = norm(n) + '|' + (r.piatt || 'tutte');
+    if (norm(n) && visti[k]) msg.push('“' + n + '” c\'è due volte: viene usata solo l\'ultima riga.');
+    visti[k] = 1;
+  });
+  av.innerHTML = msg.length ? '<div class="avviso" style="margin:6px 0">⚠️ ' + [...new Set(msg)].map(esc).join('<br>⚠️ ').replace(/&lt;b&gt;|&lt;\/b&gt;/g, '') + '</div>' : '';
 }
 
 // ---------- SCHEDE ----------
