@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-09T21:15:26.148Z",
+ "salvato": "2026-12-09T21:37:03.574Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -62,6 +62,7 @@
    "Come ti senti?": "come-ti-senti.mov"
   },
   "riscattabiliPiatt": {},
+  "effetti": {},
   "twLogin": "cuzzi00",
   "comandi": [
    {
