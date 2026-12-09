@@ -221,6 +221,11 @@
         <input id="kickRoom" type="number" inputmode="numeric" placeholder="es. 107344171">
       </details>
     </div>
+    <details class="come"><summary>Chiave Kick (solo se Kick la cambia)</summary>
+      <p class="aiuto">L'overlay usa già la chiave giusta. Se nel 🔍 Link diagnostica compare
+        <i>“Kick ha cambiato di nuovo la chiave”</i>, incolla qui la nuova chiave (te la posso trovare io) e premi 💾 Salva.</p>
+      <input id="kickChiave" type="text" placeholder="vuoto = chiave di serie" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </details>
     <button class="sec piccolo" id="kickCambia" type="button" style="display:none">Cambia canale</button>
     <button class="sec piccolo" id="kickEsci" type="button" style="display:none">Scollega Kick</button>
   </div>
@@ -353,6 +358,15 @@
       <label for="ruResta">Risultato a schermo per: <span id="ruRestaV"></span> secondi</label>
       <input id="ruResta" type="range" min="2" max="20" step="1">
       <label class="toggle" style="margin-top:12px"><input type="checkbox" id="ruVoce"> Leggi il risultato con la voce</label>
+      <label class="toggle" style="margin-top:8px"><input type="checkbox" id="ruChat"> Scrivi in chat Twitch chi ha vinto e cosa</label>
+      <div id="ruChatOpz">
+        <label for="ruMsg">Messaggio in chat</label>
+        <input id="ruMsg" type="text" maxlength="400" autocomplete="off">
+        <p class="aiuto"><code>{utente}</code> = chi ha fatto girare la ruota · <code>{premio}</code> = cosa è uscito.
+          Il messaggio viene scritto con l'account Twitch collegato. Su Kick non si può scrivere da qui:
+          se la ruota parte da Kick, il risultato va comunque nella chat di Twitch.</p>
+        <div id="ruChatAvviso"></div>
+      </div>
     </div>
   </div>
 
@@ -446,7 +460,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-09d';
+const VERSIONE = '2026-12-09g';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -459,13 +473,14 @@ const PREDEFINITE = {
   attivi: { follow:true, sub:true, resub:true, gift:true, bits:true, kicks:true, raid:true, premio:true },
   immagini: { follow:'', sub:'', resub:'', gift:'', bits:'', kicks:'', raid:'', premio:'' },
   riscattabili: [], // [{nome, file, img}]
-  twLogin: '', kickNome: 'cuzzi00',
+  twLogin: '', kickNome: 'cuzzi00', kickChiave: '',
   effetti: {},       // { 'video.mp4': { modo: 'verde'|'doppio', colore, tol, morb } }
   comandi: [],       // [{c:'!sirena', file, img, chi:'tutti', cd:30}]
   comandiRiquadro: false,
   ruota: { attiva: true, spicchi: ['Premio 1','Premio 2','Premio 3','Premio 4','Premio 5','Premio 6'], img: '',
            colori: [], suoniSpicchi: [], animSpicchi: [], comando: '!ruota', chi: 'mod', cd: 10, cmdPremi: '!premi', chiPremi: 'mod',
-           premio: '', suonoGiro: '', suonoFine: '', durata: 7, resta: 6, voce: false }
+           premio: '', suonoGiro: '', suonoFine: '', durata: 7, resta: 6, voce: false,
+           chat: true, msgChat: '🎡 La ruota ha deciso! {utente} ha vinto: {premio}' }
 };
 const mem = {
   get(k){ try { return localStorage.getItem(k); } catch { return null; } },
@@ -517,6 +532,7 @@ function perOverlay(){
     pausaCoda: S.pausaCoda, immagini: S.immagini, riscattabiliImg: riscImg, riscattabiliPiatt: riscPiatt,
     effetti: Object.fromEntries(Object.entries(S.effetti).filter(([f, e]) => e && (e.modo === 'verde' || e.modo === 'doppio'))),
     twLogin: (S.twLogin || '').trim().toLowerCase(),
+    kickChiave: (S.kickChiave || '').trim(),
     comandi: S.comandi.map(c => ({ c: normCmd(c.c), s: c.file || '', a: c.img || '', chi: c.chi || 'tutti', cd: Math.max(0, Number(c.cd) || 0) })).filter(c => c.c),
     comandiRiquadro: !!S.comandiRiquadro,
     ruota: { ...S.ruota, comando: normCmd(S.ruota.comando), cmdPremi: normCmd(S.ruota.cmdPremi),
@@ -612,7 +628,7 @@ function linkAccesso(redirectUri = 'http://localhost'){
   u.searchParams.set('response_type','token');
   u.searchParams.set('client_id', id);
   u.searchParams.set('redirect_uri', redirectUri);
-  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read');
+  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat');
   u.searchParams.set('force_verify','true');
   return u.toString();
 }
@@ -637,7 +653,10 @@ async function controllaTwitch(){
     if (twInfo.login && S.twLogin !== twInfo.login){ S.twLogin = twInfo.login; if ($('twLogin')) $('twLogin').value = twInfo.login; }
     const giorni = Math.round(twInfo.expires_in/86400);
     st.className = giorni <= 7 ? 'ko' : 'ok';
+    const puoScrivere = (twInfo.scopes || []).includes('user:write:chat');
     st.innerHTML = `✔ Collegata come <b>${twInfo.login}</b> · scade tra circa ${giorni} giorni` +
+      (puoScrivere ? '' : `<br><span class="avviso" style="display:inline-block;margin-top:6px">✍️ Per far scrivere alla ruota il vincitore in chat serve un permesso in più:
+        premi <b>Scollega Twitch</b> e poi <b>Collega Twitch</b> di nuovo (poi “📋 Link” in Moblin, una volta).</span>`) +
       (giorni <= 7 ? '<br>⚠️ Sta per scadere: premi Scollega, rifai i passaggi e copia di nuovo il link in Moblin.' : '');
     $('esci').style.display=''; $('passiTwitch').style.display='none';
   } else if (!r || r.status !== 401){
@@ -647,7 +666,7 @@ async function controllaTwitch(){
   } else {
     token = null; twInfo = null; mem.del('twToken'); st.className='ko'; st.textContent='Collegamento scaduto: premi di nuovo “Collega Twitch”.'; $('passiTwitch').style.display='';
   }
-  aggiornaRiepilogo();
+  aggiornaRiepilogo(); aggChatRuota();
   salva();
 }
 
@@ -1164,17 +1183,30 @@ function disegnaRisc(){
     piatt.onchange = () => { r.piatt = piatt.value; salva(); controllaRiscattabili(); };
     piatt.style.gridColumn = '1 / -1';
     riga.append(nome, piatt,
-      selectAudio(r.file, v => { r.file = v; salva(); }, () => r.nome.trim() || 'nuovo riscattabile'),
+      selectAudio(r.file, v => { r.file = v; salva(); riga.querySelector('.aiuto:last-child')?.aggiorna?.(); }, () => r.nome.trim() || 'nuovo riscattabile'),
       bottonePlay(() => r.file),
       bottone('✕', 'sec piccolo', () => { S.riscattabili.splice(i,1); disegnaRisc(); salva(); }));
-    const anim = selectAudio(r.img || '', v => { r.img = v; salva(); }, () => r.nome.trim() || 'nuovo riscattabile', 'anim');
+    const muto = avvisoMuto(() => r.file, () => r.img);
+    const anim = selectAudio(r.img || '', v => { r.img = v; salva(); muto.aggiorna(); }, () => r.nome.trim() || 'nuovo riscattabile', 'anim');
     anim.classList.add('anim');
-    riga.append(anim);
+    riga.append(anim, muto);
     box.appendChild(riga);
   });
 }
+// avviso sotto la riga quando il video partirà muto (c'è anche un suono scelto)
+function avvisoMuto(getSuono, getAnim){
+  const el = document.createElement('div'); el.className = 'aiuto'; el.style.cssText = 'grid-column:1/-1;margin:2px 0 0';
+  el.aggiorna = () => {
+    const s = getSuono(), a = getAnim();
+    const muto = s && a && VIDEO_RE.test(a);
+    el.innerHTML = muto ? '🔇 Il video parte <b>muto</b> perché hai scelto anche un suono. Per sentire l\'audio del video metti il suono su “— nessun suono —”.' : '';
+  };
+  el.aggiorna();
+  return el;
+}
 function aggiungiRisc(piatt){
-  S.riscattabili.push({ nome: '', file: S.suoni.premio || fileAudio()[0] || '', img: '', piatt });
+  // senza suono: se colleghi un video si sente il suo audio; se lasci tutto vuoto parte il suono base dei riscattabili
+  S.riscattabili.push({ nome: '', file: '', img: '', piatt });
   disegnaRisc(); salva();
   const inputs = $('listaRisc').querySelectorAll('input[type=text]'); inputs[inputs.length - 1]?.focus();
 }
@@ -1210,9 +1242,9 @@ function disegnaCmd(){
       bottone('✕', 'sec piccolo', () => { if (confirm('Eliminare il comando ' + (normCmd(c.c) || '') + '?')){ S.comandi.splice(i, 1); disegnaCmd(); salva(); } }));
     const lab1 = document.createElement('label'); lab1.textContent = '🎵 Suono (mp3)'; lab1.style.marginTop = '8px';
     const r1 = document.createElement('div'); r1.className = 'cmdRiga'; r1.style.gridTemplateColumns = '1fr auto';
-    r1.append(selectAudio(c.file || '', v => { c.file = v; salva(); }, () => normCmd(c.c) || 'nuovo comando'), bottonePlay(() => c.file));
+    r1.append(selectAudio(c.file || '', v => { c.file = v; salva(); mutoC.aggiorna(); }, () => normCmd(c.c) || 'nuovo comando'), bottonePlay(() => c.file));
     const lab2 = document.createElement('label'); lab2.textContent = '🎬 GIF o video';
-    const anim = selectAudio(c.img || '', v => { c.img = v; salva(); }, () => normCmd(c.c) || 'nuovo comando', 'anim');
+    const anim = selectAudio(c.img || '', v => { c.img = v; salva(); mutoC.aggiorna(); }, () => normCmd(c.c) || 'nuovo comando', 'anim');
     const r2 = document.createElement('div'); r2.className = 'riga3'; r2.style.marginTop = '2px';
     const chi = document.createElement('div'); chi.innerHTML = '<label style="margin-top:0">Chi può usarlo</label>';
     chi.append(selectChi(c.chi, v => { c.chi = v; salva(); }));
@@ -1221,7 +1253,8 @@ function disegnaCmd(){
     cdIn.oninput = () => { c.cd = Math.max(0, Number(cdIn.value) || 0); salva(); };
     cd.append(cdIn);
     r2.append(chi, cd);
-    riga.append(testa, lab1, r1, lab2, anim, r2);
+    const mutoC = avvisoMuto(() => c.file, () => c.img);
+    riga.append(testa, lab1, r1, lab2, anim, mutoC, r2);
     box.appendChild(riga);
   });
 }
@@ -1351,6 +1384,17 @@ $('ruResta').value = S.ruota.resta; $('ruRestaV').textContent = S.ruota.resta;
 $('ruResta').oninput = e => { S.ruota.resta = Number(e.target.value); $('ruRestaV').textContent = e.target.value; salva(); };
 $('ruVoce').checked = !!S.ruota.voce;
 $('ruVoce').onchange = e => { S.ruota.voce = e.target.checked; salva(); };
+function aggChatRuota(){
+  $('ruChat').checked = S.ruota.chat !== false;
+  $('ruChatOpz').style.display = S.ruota.chat !== false ? '' : 'none';
+  const sc = twInfo ? (twInfo.scopes || []) : null;
+  $('ruChatAvviso').innerHTML = !token ? '<div class="avviso">Collega Twitch (scheda 🔗 Collegamenti) per scrivere in chat.</div>'
+    : (sc && !sc.includes('user:write:chat')) ? '<div class="avviso">✍️ Manca il permesso per scrivere in chat: in 🔗 Collegamenti premi Scollega Twitch e poi Collega Twitch di nuovo.</div>' : '';
+}
+$('ruChat').onchange = e => { S.ruota.chat = e.target.checked; aggChatRuota(); salva(); };
+$('ruMsg').value = S.ruota.msgChat || PREDEFINITE.ruota.msgChat;
+$('ruMsg').oninput = e => { S.ruota.msgChat = e.target.value; salva(); };
+aggChatRuota();
 
 // ---------- ALERT FISSI ----------
 function disegnaFissi(){
@@ -1406,6 +1450,8 @@ function aggiornaKick(forzaForm){
   aggiornaRiepilogo();
 }
 $('kickNome').value = S.kickNome || '';
+$('kickChiave').value = S.kickChiave || '';
+$('kickChiave').oninput = e => { S.kickChiave = e.target.value.trim(); salva(); };
 $('kickCollega').onclick = async () => {
   const nome = nomeKick($('kickNome').value);
   if (!nome){ alert('Scrivi il nome del canale Kick (es. cuzzi00)'); $('kickNome').focus(); return; }
@@ -1563,7 +1609,7 @@ $('copiaDebug').onclick = () => copia(linkOverlay(true), 'Link diagnostica copia
 
 // dalle impostazioni dell'overlay (link o impostazioni.json) a quelle della pagina
 function applicaImpostazioni(U, pagina){
-  const semplici = ['kickChannelId', 'kickChatroomId', 'kickNome', 'durataAlertSecondi', 'volume', 'posizione', 'riscattabiliConRiquadro',
+  const semplici = ['kickChannelId', 'kickChatroomId', 'kickNome', 'kickChiave', 'durataAlertSecondi', 'volume', 'posizione', 'riscattabiliConRiquadro',
     'pausaCoda', 'ttsBits', 'ttsMin', 'ttsMotore', 'ttsNome', 'ttsVel', 'ttsMax', 'ttsVietate', 'twLogin', 'comandiRiquadro'];
   semplici.forEach(k => { if (U[k] !== undefined) S[k] = U[k]; });
   if (U.suoni) S.suoni = { ...S.suoni, ...U.suoni };
@@ -1794,6 +1840,11 @@ function disegnaEffetti(){
       const nota = document.createElement('p'); nota.className = 'aiuto'; nota.style.margin = '.4em 0 0';
       nota.textContent = x.modo === 'verde' ? 'A sinistra il video originale (tocca il verde per prenderne il colore), a destra come appare in live.' : 'A sinistra il video com\'è, a destra come appare in live.';
       ante.append(nota);
+      const bAudio = bottone('🔇 Audio spento', 'sec piccolo', () => {
+        v.muted = !v.muted; if (!v.muted){ v.currentTime = 0; v.volume = S.volume; v.play().catch(() => {}); }
+        bAudio.textContent = v.muted ? '🔇 Audio spento' : '🔊 Audio acceso';
+      });
+      bAudio.style.marginTop = '6px'; ante.append(bAudio);
       let vivo = true;
       const frame = () => { if (!vivo) return; if (v.readyState >= 2 && v.videoWidth){
           const w = x.modo === 'doppio' ? v.videoWidth : v.videoWidth, h = v.videoHeight;

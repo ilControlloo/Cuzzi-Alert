@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-09d';
+const VERSIONE = '2026-12-09g';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -401,6 +401,8 @@ const VERSIONE = '2026-12-09d';
     let fileSuono = suonoPer(a), fileAnim = immaginePer(a);
     // un video scelto come "suono" senza animazione: si vede anche, con il suo audio
     if (fileSuono && VIDEO_RE.test(fileSuono) && !fileAnim){ fileAnim = fileSuono; fileSuono = ''; }
+    // riscattabile senza suono né animazione: suono base dei riscattabili
+    if (a.tipo === 'premio' && !fileSuono && !fileAnim) fileSuono = (C.suoni || {}).premio || '';
     // video scelto come animazione e nessun suono → si sente l'audio del video
     const videoConAudio = !fileSuono && fileAnim && VIDEO_RE.test(fileAnim);
     // il video si vede sempre MUTO e il suo audio parte a parte come un suono normale:
@@ -592,6 +594,8 @@ const VERSIONE = '2026-12-09d';
       ${a.nome ? `<span class="dettaglio">per ${esc(a.nome)}</span>` : ''}</div>`;
     box.append(el);
     const voce = (async () => { await fine.fine; if (ru.voce) await parla('È uscito: ' + spicchi[scelto], C); })();
+    if (ru.chat !== false) scriviInChat(String(ru.msgChat || '🎡 La ruota ha deciso! {utente} ha vinto: {premio}')
+      .replace(/\{utente\}/g, a.nome || 'Qualcuno').replace(/\{premio\}/g, spicchi[scelto]).replace(/\{piattaforma\}/g, a.piattaforma || ''));
     await Promise.all([attendi(Math.max(2, Number(ru.resta) || 6) * 1000), voce]);
     box.classList.add('esce'); await attendi(450);
     if (animEl){ const m = animEl.firstChild; if (m && m.pause) m.pause(); }   // vale anche per i canvas trasparenti
@@ -723,13 +727,28 @@ const VERSIONE = '2026-12-09d';
   const twToken = hash.get('tw');
   let twUser = null;
 
+  // scrive un messaggio nella chat Twitch con l'account collegato (serve il permesso user:write:chat)
+  async function scriviInChat(testo){
+    if (ANTEPRIMA) { log('Chat (anteprima, non inviato):', testo); return; }
+    if (!twToken || !twUser){ log('Chat: Twitch non collegata, non posso scrivere:', testo); return; }
+    if (!(twUser.scopes || []).includes('user:write:chat')){ log('Chat: manca il permesso per scrivere (ricollega Twitch dalla pagina) · messaggio: ' + testo); return; }
+    try {
+      const r = await fetch('https://api.twitch.tv/helix/chat/messages', { method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + twToken, 'Client-Id': twUser.clientId, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ broadcaster_id: twUser.id, sender_id: twUser.id, message: String(testo).slice(0, 480) }) });
+      const j = await r.json().catch(() => ({}));
+      const ok = r.ok && j.data && j.data[0] && j.data[0].is_sent !== false;
+      log(ok ? 'Chat: scritto ✔ ' + testo : 'Chat: non inviato (' + (j.message || (j.data && j.data[0] && j.data[0].drop_reason && j.data[0].drop_reason.message) || r.status) + ')');
+    } catch (e){ log('Chat: errore di rete', e.message); }
+  }
+
   async function twitchStart(){
     if (!twToken){ log('Twitch: non collegata (fai il login dalla pagina delle impostazioni)'); return; }
     try {
       const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + twToken } });
       if (!r.ok){ log('Twitch: token scaduto o non valido. Rifai il login e aggiorna il link.'); return; }
       const v = await r.json();
-      twUser = { id: v.user_id, login: v.login, clientId: v.client_id };
+      twUser = { id: v.user_id, login: v.login, clientId: v.client_id, scopes: v.scopes || [] };
       avviaChatTwitch(C.twLogin || v.login);
       log('Twitch: connessa come', v.login, '– scade tra', Math.round(v.expires_in / 86400), 'giorni');
       twitchConnect('wss://eventsub.wss.twitch.tv/ws?keepalive_timeout_seconds=30', false);
@@ -823,7 +842,12 @@ const VERSIONE = '2026-12-09d';
 
   // ---------------- KICK (WebSocket pubblico Pusher) ----------------
   // Nota: è il canale non ufficiale che usa il sito di Kick. Può cambiare.
-  const KICK_WS = 'wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false';
+  // Kick ha cambiato chiave a ottobre 2026 (la vecchia 32cbd69e… ora dà errore 4001).
+  // Si può cambiare dalla pagina delle impostazioni (Collegamenti → Kick → avanzato) se Kick la cambia di nuovo.
+  const KICK_CHIAVI = ['34bf7a0ff419a2a775b9'];
+  const chiaviKick = () => [...new Set([String(C.kickChiave || '').trim(), ...KICK_CHIAVI].filter(k => /^[a-f0-9]{16,40}$/i.test(k)))];
+  const urlKick = k => 'wss://ws-us2.pusher.com/app/' + k + '?protocol=7&client=js&version=8.4.0&flash=false';
+  let kickChiaveIdx = 0, kickChiaviProvate = 0;
 
   // Codici con cui il server (Pusher) chiude la connessione: 4000-4099 = non riprovare uguale, 4100-4199 = riprova più tardi, 4200-4299 = riprova subito
   const MOTIVI_PUSHER = {
@@ -836,7 +860,10 @@ const VERSIONE = '2026-12-09d';
     const ch = Number(C.kickChannelId), room = Number(C.kickChatroomId);
     if (!ch && !room){ log('Kick: disattivato (mancano i numeri di Kick nelle impostazioni)'); return; }
     clearTimeout(kickTimer);
-    const ws = new WebSocket(KICK_WS);
+    const chiavi = chiaviKick();
+    const chiave = chiavi[kickChiaveIdx % chiavi.length];
+    const ws = new WebSocket(urlKick(chiave));
+    let chiaveRifiutata = false;
     kickWs = ws;
     let ping = null, aperta = 0, stabile = null;
     const manda = o => { try { ws.send(JSON.stringify(o)); } catch {} };
@@ -845,6 +872,7 @@ const VERSIONE = '2026-12-09d';
       let m; try { m = JSON.parse(ev.data); } catch { return; }
       let d = m.data; try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch {}
       if (m.event === 'pusher:connection_established'){
+        kickChiaviProvate = 0;
         // solo ADESSO mi iscrivo ai canali, come fa il sito di Kick
         const att = Math.max(30, Number(d && d.activity_timeout) || 120);
         const canali = [];
@@ -853,7 +881,7 @@ const VERSIONE = '2026-12-09d';
         canali.forEach(c => manda({ event: 'pusher:subscribe', data: { channel: c } }));
         clearInterval(ping);
         ping = setInterval(() => manda({ event: 'pusher:ping', data: {} }), (att - 10) * 1000);
-        log('Kick: connesso, mi iscrivo a ' + canali.length + ' canali…');
+        log('Kick: connesso (chiave ' + chiave.slice(0, 6) + '…), mi iscrivo a ' + canali.length + ' canali…');
         // dopo 20 secondi senza chiusure considero la connessione stabile e azzero i tentativi
         stabile = setTimeout(() => { kickTentativi = 0; }, 20000);
         return;
@@ -862,6 +890,7 @@ const VERSIONE = '2026-12-09d';
       if (m.event === 'pusher:ping'){ manda({ event: 'pusher:pong', data: {} }); return; }
       if (m.event === 'pusher:pong') return;
       if (m.event === 'pusher:error' || m.event === 'pusher:subscription_error'){
+        if (d && Number(d.code) === 4001) chiaveRifiutata = true;
         log('Kick: errore dal server', (d && (d.code || d.status)) || '', (d && (d.message || d.error)) || JSON.stringify(d || {}), m.channel || '');
         return;
       }
@@ -877,6 +906,13 @@ const VERSIONE = '2026-12-09d';
       kickTentativi = durata < 20 ? kickTentativi + 1 : 0;
       let attesa = Math.min(60, 5 * Math.pow(2, Math.max(0, kickTentativi - 1)));
       if (e.code >= 4200 && e.code < 4300 && kickTentativi <= 1) attesa = 1;
+      // chiave rifiutata: provo subito la prossima; se le ho provate tutte avviso chiaramente
+      if (chiaveRifiutata || e.code === 4001){
+        kickChiaviProvate++;
+        kickChiaveIdx++;
+        if (kickChiaviProvate < chiavi.length) attesa = 1;
+        else log('Kick: ⚠️ Kick ha cambiato di nuovo la chiave (' + chiave + ' rifiutata). Va aggiornata nella pagina: Collegamenti → Kick → “Chiave Kick”.');
+      }
       log('Kick: disconnesso dopo ' + durata + 's · codice ' + e.code + (motivo ? ' (' + motivo + ')' : '') + ' · riprovo tra ' + attesa + 's');
       kickTimer = setTimeout(kickStart, attesa * 1000);
     };
@@ -983,7 +1019,7 @@ const VERSIONE = '2026-12-09d';
   function applica(U){
     const nuovo = costruisci(U);
     // canali da riconnettere: se cambiano serve ricaricare l'overlay
-    const riavvio = ['kickChannelId', 'kickChatroomId', 'twLogin'].some(k => String(nuovo[k] || '') !== String(C[k] || ''));
+    const riavvio = ['kickChannelId', 'kickChatroomId', 'twLogin', 'kickChiave'].some(k => String(nuovo[k] || '') !== String(C[k] || ''));
     Object.keys(C).forEach(k => delete C[k]);
     Object.assign(C, nuovo);
     stage.className = ['alto','centro','basso'].includes(C.posizione) ? C.posizione : 'alto';
