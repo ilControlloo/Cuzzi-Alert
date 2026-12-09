@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-09T21:08:54.129Z",
+ "salvato": "2026-12-09T21:10:47.045Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -61,7 +61,9 @@
    "Santa Cuzzi 👼🏼": "apparizione-divina-alert-trasparente.webm",
    "Come ti senti?": "come-ti-senti.mov"
   },
-  "riscattabiliPiatt": {},
+  "riscattabiliPiatt": {
+   "Bevi💧": "kick"
+  },
   "twLogin": "cuzzi00",
   "comandi": [
    {
