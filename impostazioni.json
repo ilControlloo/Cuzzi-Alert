@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-09T22:06:00.846Z",
+ "salvato": "2026-12-09T22:11:50.340Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -71,6 +71,7 @@
    }
   },
   "twLogin": "cuzzi00",
+  "kickChiave": "",
   "comandi": [
    {
     "c": "!nina",
@@ -162,7 +163,9 @@
    "suonoFine": "win-sound-spin.mp3",
    "durata": 7,
    "resta": 6,
-   "voce": false
+   "voce": false,
+   "chat": true,
+   "msgChat": "🎡 La ruota ha deciso! {utente} ha vinto: {premio}"
   },
   "ttsBits": true,
   "ttsMin": 1,
@@ -173,6 +176,6 @@
   "ttsVietate": "negro, negri, frocio, froci, troia, puttana, zoccola, ricchione "
  },
  "pagina": {
-  "clientId": ""
+  "clientId": "5ly13axf59gcb5fhpzthn4v7so6u6x"
  }
 }
