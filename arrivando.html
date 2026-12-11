@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuzzi00 - Sta Arrivando</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+</style>
+</head>
+<body>
+<video id="v" src="arrivando.mp4" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto"></video>
+<script>
+  // Video senza traccia audio + sempre muto: la pagina non può produrre suoni.
+  var v = document.getElementById('v');
+  v.muted = true; v.defaultMuted = true; v.volume = 0;
+  function go() { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function(){}); }
+  v.addEventListener('volumechange', function(){ if (!v.muted || v.volume) { v.muted = true; v.volume = 0; } });
+  v.addEventListener('pause', go);
+  v.addEventListener('ended', function(){ v.currentTime = 0; go(); });
+  document.addEventListener('visibilitychange', go);
+  go();
+</script>
+</body>
+</html>
