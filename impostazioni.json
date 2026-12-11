@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-10T22:57:39.270Z",
+ "salvato": "2026-12-11T21:23:04.060Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -65,6 +65,12 @@
   "effetti": {
    "d49cf76e-334b-4ef7-abb0-20cb23d3bc7c.mp4": {
     "modo": "doppio",
+    "colore": "#00ff00",
+    "tol": 0.12,
+    "morb": 0.08
+   },
+   "fuochi-artificiali.mp4": {
+    "modo": "verde",
     "colore": "#00ff00",
     "tol": 0.12,
     "morb": 0.08
