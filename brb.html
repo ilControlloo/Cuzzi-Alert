@@ -10,17 +10,67 @@
 </style>
 </head>
 <body>
-<video id="v" src="brb.mp4" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto"></video>
+<video id="v" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto"></video>
 <script>
-  // Video senza traccia audio + sempre muto: la pagina non può produrre suoni.
+(function () {
+  // Parole che possono stare nel nome del video di questa scena
+  var KEYS = ["brb", "be_right_back", "be right back", "berightback"];
+  var EXTS = ['mp4', 'MP4', 'mov', 'MOV', 'm4v', 'M4V'];
   var v = document.getElementById('v');
+
+  // Sempre muto: nessun suono può uscire da questa pagina
   v.muted = true; v.defaultMuted = true; v.volume = 0;
-  function go() { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function(){}); }
-  v.addEventListener('volumechange', function(){ if (!v.muted || v.volume) { v.muted = true; v.volume = 0; } });
-  v.addEventListener('pause', go);
-  v.addEventListener('ended', function(){ v.currentTime = 0; go(); });
-  document.addEventListener('visibilitychange', go);
-  go();
+  v.addEventListener('volumechange', function () { if (!v.muted || v.volume) { v.muted = true; v.volume = 0; } });
+  function play() { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  v.addEventListener('pause', play);
+  v.addEventListener('ended', function () { v.currentTime = 0; play(); });
+  document.addEventListener('visibilitychange', play);
+
+  // 1) nomi probabili: brb.mp4, brb.MOV, BRB.mov, Brb.mp4 ...
+  var list = [];
+  KEYS.forEach(function (k) {
+    var forms = [k, k.toUpperCase(), k.charAt(0).toUpperCase() + k.slice(1)];
+    forms.forEach(function (f) { EXTS.forEach(function (e) { var n = f + '.' + e; if (list.indexOf(n) < 0) list.push(n); }); });
+  });
+
+  var i = 0, found = false;
+  function tryNext() {
+    if (found) return;
+    if (i >= list.length) { askGitHub(); return; }
+    v.src = encodeURI(list[i++]);
+    v.load(); play();
+  }
+  v.addEventListener('error', function () { if (!found) tryNext(); });
+  v.addEventListener('loadeddata', function () { found = true; play(); });
+
+  // 2) se il nome è diverso (es. "brb 2.MOV"), cerca nel repository GitHub
+  //    qualunque video che contenga la parola della scena
+  function askGitHub() {
+    var host = location.hostname, m = host.match(/^([^.]+)\.github\.io$/i);
+    if (!m) return;
+    var parts = location.pathname.split('/').filter(Boolean);
+    if (parts.length && /\.html?$/i.test(parts[parts.length - 1])) parts.pop();
+    var repo, dir;
+    if (parts.length) { repo = parts[0]; dir = parts.slice(1).join('/'); }
+    else { repo = m[1] + '.github.io'; dir = ''; }
+    fetch('https://api.github.com/repos/' + m[1] + '/' + repo + '/contents/' + dir)
+      .then(function (r) { return r.json(); })
+      .then(function (files) {
+        if (!files || !files.length) return;
+        var vids = files.filter(function (f) { return /\.(mp4|mov|m4v)$/i.test(f.name); });
+        var pick = null;
+        KEYS.some(function (k) {
+          var kk = k.toLowerCase().replace(/[\s_-]+/g, '');
+          pick = vids.filter(function (f) { return f.name.toLowerCase().replace(/[\s_-]+/g, '').indexOf(kk) >= 0; })[0];
+          return !!pick;
+        });
+        if (pick) { found = true; v.src = encodeURI(pick.name); v.load(); play(); }
+      })
+      .catch(function () {});
+  }
+
+  tryNext();
+})();
 </script>
 </body>
 </html>
