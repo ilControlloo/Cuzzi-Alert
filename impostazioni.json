@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-13T20:47:46.489Z",
+ "salvato": "2026-12-13T21:01:56.166Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -113,6 +113,14 @@
     "a": "ultima-cena.mp4",
     "chi": "tutti",
     "cd": 30
+   },
+   {
+    "c": "!batteria",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 10,
+    "r": "🔋 {bersaglio} ha il {numero}% di batteria"
    }
   ],
   "comandiRiquadro": false,
