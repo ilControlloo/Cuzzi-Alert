@@ -2,8 +2,17 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Impostazioni alert – CUZZI00</title>
+<!-- app nella schermata Home dell'iPhone (Condividi → Aggiungi alla schermata Home) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Alert Cuzzi">
+<meta name="application-name" content="Alert Cuzzi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#140b20">
+<link rel="apple-touch-icon" href="icona-app.png">
+<link rel="icon" type="image/png" href="icona-app.png">
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root{--lilla:#c9a7ff;--ametista:#9b6dff;--bordo:#4b2f7a;--card:#1e1230;--fondo:#140b20}
@@ -137,6 +146,35 @@
 <main>
 
   <!-- ================= COLLEGAMENTI ================= -->
+  <!-- APP SULL'IPHONE -->
+  <div class="card" data-tab="collegamenti" id="cardApp">
+    <h2>📱 App sull'iPhone</h2>
+    <div id="appSafari">
+      <p class="aiuto">Puoi mettere questa pagina nella schermata Home come un'app, con la sua icona e senza le barre di Safari.
+        Si fa una volta sola, da <b>Safari</b>:</p>
+      <ol class="aiuto" style="padding-left:1.3em">
+        <li>Premi <b>📲 Copia codice per l'app</b> qui sotto (porta nell'app i collegamenti a GitHub e Twitch).</li>
+        <li>In Safari tocca <b>Condividi</b> (il quadrato con la freccia in su) → <b>Aggiungi alla schermata Home</b> → <b>Aggiungi</b>.</li>
+        <li>Apri <b>Alert Cuzzi</b> dalla Home: ti chiede il codice, tocca <b>Incolla</b> e poi <b>Collega l'app</b>.</li>
+      </ol>
+      <button type="button" id="copiaCodiceApp">📲 Copia codice per l'app</button>
+      <p class="aiuto" style="margin-top:.6em">🔒 Il codice contiene le chiavi di GitHub e Twitch: incollalo solo nell'app, non mandarlo a nessuno
+        e non mostrarlo in live.</p>
+    </div>
+    <div id="appDentro" style="display:none">
+      <div id="appDaCollegare">
+        <p class="aiuto">👋 Prima volta nell'app: le impostazioni di Moblin sono già qui, mancano solo i collegamenti.
+          Incolla il codice copiato da Safari con <b>📲 Copia codice per l'app</b>.</p>
+        <input id="codiceApp" type="text" placeholder="Incolla qui il codice (inizia con CUZZIAPP:)" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" id="incollaCodiceApp" class="sec">📋 Incolla</button>
+        <button type="button" id="usaCodiceApp">✅ Collega l'app</button>
+        <p class="aiuto" style="margin-top:.6em">Non hai il codice? Va bene lo stesso: collega GitHub e Twitch qui sotto come la prima volta.
+          Se ricolleghi Twitch, poi ricorda di premere “📋 Link” e aggiornarlo in Moblin.</p>
+      </div>
+      <div id="appPronta" class="vuoto" style="display:none">✔ Stai usando l'app. Tutto quello che salvi va su Moblin come prima.</div>
+    </div>
+  </div>
+
   <div class="card" data-tab="collegamenti">
     <h2>🔗 Collegamenti</h2>
     <p class="aiuto">Collega i servizi una volta sola: le impostazioni vengono salvate su questo dispositivo.
@@ -245,13 +283,15 @@
     <div id="fileNonCollegato" class="avviso" style="display:none">Per caricare o eliminare file collega prima GitHub
       nella scheda <a href="#" data-vai="collegamenti" style="color:var(--lilla)">🔗 Collegamenti</a>.</div>
     <div id="ghComandi" style="display:none">
-      <input id="fileAudio" type="file" accept="audio/*,image/gif,image/webp,image/png,video/webm,video/mp4,video/quicktime,text/html,.html,.mp3,.wav,.ogg,.m4a,.aac,.gif,.webp,.png,.webm,.mp4,.mov" multiple hidden>
+      <input id="fileAudio" type="file" multiple hidden>
       <button id="caricaAudio">⬆️ Carica file</button>
       <button class="sec" id="gestisciAudio">🗑️ Elimina file</button>
       <button class="sec" id="aggiornaAudio">🔄 Aggiorna</button>
       <details class="come"><summary>Che file posso caricare?</summary>
-        <p class="aiuto">Suoni (mp3, m4a, wav…) e animazioni (GIF, mp4, mov, png), anche più file insieme.
-          I nomi vengono sistemati da soli (es. “Suono Raid!.mp3” → <code>suono-raid.mp3</code>).
+        <p class="aiuto"><b>Qualsiasi file</b>, anche più file insieme. Suoni (mp3, m4a, wav…) e animazioni (GIF, mp4, mov, png)
+          finiscono nelle liste da scegliere, e i loro nomi vengono sistemati da soli (es. “Suono Raid!.mp3” → <code>suono-raid.mp3</code>).
+          Gli <b>altri file</b> (pagine .html, .js, .json, .css, font, testi…) vengono caricati sul sito col loro nome
+          (solo spazi e accenti sistemati): servono per aggiungere funzioni nuove.
           Dopo il caricamento GitHub impiega <b>circa un minuto</b> a pubblicarli: la pagina ti avvisa quando sono pronti.<br>
           📱 Su iPhone i <b>webm trasparenti</b> possono uscire con lo sfondo nero: in quel caso usa una <b>GIF</b>
           oppure un <b>.mov</b> (HEVC con trasparenza). Per i suoni meglio <b>mp3</b> (gli ogg su iPhone non sono affidabili).<br>
@@ -298,7 +338,7 @@
   <div class="card" data-tab="comandi">
     <h2>💬 Comandi chat</h2>
     <p class="aiuto">Aggiungi un comando, scrivi come si chiama (es. <code>!sirena</code>) e scegli cosa fa:
-      🎵 un <b>mp3</b>, 🎬 una <b>GIF o un video</b>, oppure tutti e due insieme. Quando qualcuno lo scrive in chat (Twitch o Kick) parte da solo.
+      🎵 un <b>mp3</b>, 🎬 una <b>GIF o un video</b>, 💬 una <b>risposta in chat</b>, oppure più cose insieme. Quando qualcuno lo scrive in chat (Twitch o Kick) parte da solo.
       Per ogni comando scegli anche chi può usarlo e quanti secondi devono passare prima che si possa riusare.
       I mod e Sofia possono sempre usare i comandi dei livelli sotto, e Sofia non deve mai aspettare.</p>
     <label for="twLogin">Nome del canale Twitch</label>
@@ -306,6 +346,17 @@
     <p class="aiuto">Si compila da solo quando colleghi Twitch. Serve per leggere la chat.</p>
     <div id="listaCmd"></div>
     <button id="aggiungiCmd" type="button">＋ Aggiungi comando</button>
+    <button id="esempioBatteria" type="button" class="sec">🔋 Aggiungi l'esempio !batteria</button>
+    <div id="cmdChatAvviso"></div>
+    <details class="come"><summary>Come si scrive la risposta in chat?</summary>
+      <p class="aiuto">Scrivi la frase che il canale risponde in chat. Puoi usare queste parole tra graffe:<br>
+        <code>{utente}</code> chi ha usato il comando · <code>{bersaglio}</code> il nome scritto dopo il comando (es. <code>!batteria @Mario</code> → Mario), se non c'è è chi l'ha usato<br>
+        <code>{numero}</code> un numero a caso da 1 a 100 · <code>{numero:1-10}</code> a caso tra due numeri<br>
+        <code>{scegli:sì|no|forse}</code> una a caso tra queste · <code>{testo}</code> tutto quello scritto dopo il comando<br>
+        Esempio: <code>🔋 {bersaglio} ha il {numero}% di batteria!</code><br>
+        La risposta la scrive l'account di Sofia nella chat di <b>Twitch</b> (in quella di Kick non si può scrivere da qui).
+        Se il comando ha solo la risposta, a schermo non compare niente.</p>
+    </details>
     <label class="toggle" style="margin-top:12px"><input type="checkbox" id="riquadroCmd"> Mostra anche il riquadro a schermo per i comandi (se spento: solo suono e animazione)</label>
   </div>
 
@@ -460,7 +511,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-09g';
+const VERSIONE = '2026-12-13a';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -487,6 +538,9 @@ const mem = {
   set(k,v){ try { localStorage.setItem(k,v); } catch {} },
   del(k){ try { localStorage.removeItem(k); } catch {} }
 };
+// aperta come app dalla schermata Home dell'iPhone?
+const inApp = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const PREFISSO_APP = 'CUZZIAPP:';
 // dispositivo nuovo (nessuna impostazione salvata qui): all'avvio provo a recuperarle dal sito
 const dispositivoNuovo = !mem.get('impostazioni');
 let S;
@@ -533,7 +587,8 @@ function perOverlay(){
     effetti: Object.fromEntries(Object.entries(S.effetti).filter(([f, e]) => e && (e.modo === 'verde' || e.modo === 'doppio'))),
     twLogin: (S.twLogin || '').trim().toLowerCase(),
     kickChiave: (S.kickChiave || '').trim(),
-    comandi: S.comandi.map(c => ({ c: normCmd(c.c), s: c.file || '', a: c.img || '', chi: c.chi || 'tutti', cd: Math.max(0, Number(c.cd) || 0) })).filter(c => c.c),
+    comandi: S.comandi.map(c => ({ c: normCmd(c.c), s: c.file || '', a: c.img || '', chi: c.chi || 'tutti', cd: Math.max(0, Number(c.cd) || 0),
+      ...(String(c.r || '').trim() ? { r: String(c.r).trim() } : {}) })).filter(c => c.c),
     comandiRiquadro: !!S.comandiRiquadro,
     ruota: { ...S.ruota, comando: normCmd(S.ruota.comando), cmdPremi: normCmd(S.ruota.cmdPremi),
              spicchi: S.ruota.spicchi.map(x => String(x || '').trim() || '—'),
@@ -666,7 +721,7 @@ async function controllaTwitch(){
   } else {
     token = null; twInfo = null; mem.del('twToken'); st.className='ko'; st.textContent='Collegamento scaduto: premi di nuovo “Collega Twitch”.'; $('passiTwitch').style.display='';
   }
-  aggiornaRiepilogo(); aggChatRuota();
+  aggiornaRiepilogo(); aggChatRuota(); aggChatCmd();
   salva();
 }
 
@@ -695,6 +750,12 @@ const MEDIA_RE = /\.(mp3|wav|ogg|m4a|aac|gif|webp|png|apng|webm|mp4|mov)$/i;
 // tra i suoni compaiono anche i video mp4/mov: si sente il loro audio
 const fileAudio = () => audioFiles.filter(f => AUDIO_RE.test(f) || /\.(mp4|mov)$/i.test(f));
 const fileAnim = () => audioFiles.filter(f => ANIM_RE.test(f));
+// file del sito che non sono suoni/animazioni da scegliere (l'icona dell'app è un png ma non è un'animazione)
+const PAGINE_SITO = ['index.html', 'overlay.html', 'impostazioni.json'];
+const NON_MEDIA = ['icona-app.png'];
+const eMedia = f => MEDIA_RE.test(f) && !NON_MEDIA.includes(f.toLowerCase());
+let altriFiles = [];      // altri file nella cartella principale del sito (eliminabili)
+let tuttiFileSito = [];   // tutti i nomi, per avvisare prima di sostituire
 let ghToken = mem.get('ghToken');
 let ghOk = false;            // chiave verificata
 let ghRamo = null;           // branch pubblicato (di solito main)
@@ -782,6 +843,12 @@ function nomeFile(n, soloAudio = false){
   if (!base) base = 'suono-' + Date.now();
   return base + ext;
 }
+// nome per un file qualsiasi: "Mia Pagina (1).HTML" → "Mia-Pagina-1.HTML" (tiene maiuscole ed estensione)
+function nomeAltro(n){
+  const pulito = (n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '-').replace(/[^A-Za-z0-9._-]+/g, '').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
+  return pulito && !/^\.+$/.test(pulito) ? pulito : 'file-' + Date.now();
+}
 // un MPEG-4 ha davvero un'immagine o è solo audio?
 function eSoloAudio(file){
   return new Promise(res => {
@@ -860,7 +927,7 @@ function mostraGitHub(){
   if (!on) $('eliminaBox').style.display = 'none';
   if (on){ $('ghStato').className = 'ok'; $('ghStato').innerHTML = `✔ GitHub collegato`; }
   $('fileNonCollegato').style.display = on ? 'none' : '';
-  aggiornaRiepilogo(); aggiornaMessaggio();
+  aggiornaRiepilogo(); aggiornaMessaggio(); mostraApp();
 }
 
 async function verificaChiave(){
@@ -925,9 +992,11 @@ async function caricaElencoAudio(){
   st.className = 'vuoto'; st.textContent = 'Carico l\'elenco…';
   try {
     const files = await fileDelSito();
-    audioFiles = files.map(f => f.path.replace(/^\//, ''))
-      .filter(p => !p.includes('/') && MEDIA_RE.test(p)).sort((a, b) => a.localeCompare(b));
-    const conta = `✔ ${fileAudio().length} suoni e ${fileAnim().length} animazioni sul sito`;
+    const radice = files.map(f => f.path.replace(/^\//, '')).filter(p => !p.includes('/'));
+    tuttiFileSito = files.map(f => f.path.replace(/^\//, ''));
+    audioFiles = radice.filter(eMedia).sort((a, b) => a.localeCompare(b));
+    altriFiles = radice.filter(p => !eMedia(p) && !PAGINE_SITO.includes(p)).sort((a, b) => a.localeCompare(b));
+    const conta = `✔ ${fileAudio().length} suoni e ${fileAnim().length} animazioni sul sito` + (altriFiles.length ? ` · ${altriFiles.length} altri file` : '');
     st.className = 'ok';
     st.textContent = conta;
     const mancanti = usati().filter(f => !audioFiles.includes(f));
@@ -960,22 +1029,44 @@ $('fileAudio').onchange = async e => {
   const tutti = [...e.target.files];
   e.target.value = '';
   const pagine = tutti.filter(f => /\.html?$/i.test(f.name) || f.type === 'text/html');
-  const scelti = tutti.filter(f => !pagine.includes(f) && (MEDIA_RE.test(f.name) || /^(audio|video)\//.test(f.type) || /^image\/(gif|webp|png)/.test(f.type)));
-  // pagine: index.html / overlay.html
+  const media = f => (MEDIA_RE.test(f.name) && !NON_MEDIA.includes(nomeAltro(f.name).toLowerCase()))
+    || (!/\.[a-z0-9]+$/i.test(f.name) && (/^(audio|video)\//.test(f.type) || /^image\/(gif|webp|png)/.test(f.type)))
+    || (ALIAS_EXT[((f.name.match(/\.[a-z0-9]+$/i) || [''])[0]).toLowerCase()] !== undefined);
+  const scelti = tutti.filter(f => !pagine.includes(f) && media(f));
+  const altri = tutti.filter(f => !pagine.includes(f) && !media(f));
+  // pagine: index.html / overlay.html riconosciute dal contenuto; le altre pagine .html vanno col loro nome
   const nomiPagine = [];
   for (const f of pagine){
     const n = await qualePagina(f);
-    if (!n){ alert('“' + f.name + '” non sembra né la pagina delle impostazioni (index) né l\'overlay: lo salto.'); continue; }
+    if (!n){
+      const nome = nomeAltro(f.name || 'pagina.html');
+      if (PAGINE_SITO.includes(nome.toLowerCase())){
+        alert('“' + f.name + '” si chiama come una pagina del sito (' + nome + ') ma non è la versione giusta: lo salto per non rompere niente.\n\nSe è una pagina nuova, rinominala (es. “ruota.html”).');
+        continue;
+      }
+      altri.push(f); continue;
+    }
     if (nomiPagine.includes(n)){ alert('Hai scelto due file per ' + n + ': ne uso solo uno.'); continue; }
     scelti.push(f); nomiPagine.push(n);
+  }
+  // altri file: col loro nome (impostazioni.json è gestito da “Salva”)
+  const nomiAltri = [];
+  for (const f of altri){
+    const n = nomeAltro(f.name);
+    if (PAGINE_SITO.includes(n.toLowerCase()) && n.toLowerCase() !== 'icona-app.png'){
+      alert('“' + f.name + '” non lo carico: ' + n + ' è gestito dalla pagina (per le impostazioni usa “💾 Salva”).'); continue;
+    }
+    if (nomiAltri.includes(n)){ alert('Due file si chiamano ' + n + ': ne carico solo uno.'); continue; }
+    scelti.push(f); nomiAltri.push(n);
   }
   if (!scelti.length) return;
   const troppoGrandi = scelti.filter(f => f.size > 40 * 1024 * 1024);
   if (troppoGrandi.length){ alert('Questi file sono troppo grandi (max 40 MB): ' + troppoGrandi.map(f => f.name).join(', ')); return; }
-  let ip = 0;
+  let ip = 0, ia = 0;
   const nomi = [];
   for (const f of scelti){
-    if (pagine.includes(f)){ nomi.push(nomiPagine[ip++]); continue; }
+    if (pagine.includes(f) && !altri.includes(f)){ nomi.push(nomiPagine[ip++]); continue; }
+    if (altri.includes(f)){ nomi.push(nomiAltri[ia++]); continue; }
     const ext = ((f.name.match(/\.[a-z0-9]+$/i) || [''])[0]).toLowerCase();
     const mp4 = /^\.(mp4|m4v|mpeg4|mpg4|mp4v)$/.test(ext) || (!ext && /mp4/.test(f.type));
     nomi.push(nomeFile(f.name || ('file' + (/^audio\//.test(f.type) ? '.m4a' : '.mp4')), mp4 ? await eSoloAudio(f) : false));
@@ -988,7 +1079,7 @@ $('fileAudio').onchange = async e => {
     if (!scelti.length) return;
   }
   if (nomiPagine.length && !confirm('Aggiorno ' + nomiPagine.join(' e ') + ' sul sito.\nSuoni e animazioni restano dove sono.\n\nContinuo?')) return;
-  const sovrascritti = nomi.filter(n => audioFiles.includes(n));
+  const sovrascritti = nomi.filter(n => !nomiPagine.includes(n) && (audioFiles.includes(n) || tuttiFileSito.includes(n)));
   if (sovrascritti.length && !confirm('Esistono già e verranno sostituiti:\n' + sovrascritti.join('\n') + '\n\nContinuo?')) return;
   bloccaNt(true);
   try {
@@ -1020,7 +1111,14 @@ $('fileAudio').onchange = async e => {
 // elimina suoni
 function disegnaElimina(){
   const box = $('eliminaBox'); box.innerHTML = '';
-  if (!audioFiles.length){ box.innerHTML = '<div class="vuoto">Nessun file sul sito.</div>'; return; }
+  if (!audioFiles.length && !altriFiles.length){ box.innerHTML = '<div class="vuoto">Nessun file sul sito.</div>'; return; }
+  altriFiles.forEach(f => {
+    const v = document.createElement('div'); v.className = 'voce'; v.style.marginTop = '4px';
+    const nome = document.createElement('span'); nome.className = 'nomeV'; nome.style.padding = '.5em';
+    nome.textContent = '📄 ' + f;
+    v.append(nome, bottone('🗑️', 'sec piccolo', () => elimina(f)));
+    box.append(v);
+  });
   audioFiles.forEach(f => {
     const v = document.createElement('div'); v.className = 'voce'; v.style.marginTop = '4px';
     const nome = document.createElement('span'); nome.className = 'nomeV'; nome.style.padding = '.5em';
@@ -1254,12 +1352,46 @@ function disegnaCmd(){
     cd.append(cdIn);
     r2.append(chi, cd);
     const mutoC = avvisoMuto(() => c.file, () => c.img);
-    riga.append(testa, lab1, r1, lab2, anim, mutoC, r2);
+    const lab3 = document.createElement('label'); lab3.textContent = '💬 Risposta in chat (facoltativa)';
+    const risp = document.createElement('input'); risp.type = 'text'; risp.value = c.r || ''; risp.maxLength = 400;
+    risp.placeholder = 'es. 🔋 {bersaglio} ha il {numero}% di batteria!';
+    const esRisp = document.createElement('div'); esRisp.className = 'aiuto'; esRisp.style.margin = '4px 0 0';
+    const mostraEs = () => { esRisp.textContent = c.r ? 'Esempio: ' + componiRisposta(c.r, 'ViewerDiProva', '', 'TWITCH') : ''; };
+    risp.oninput = () => { c.r = risp.value; mostraEs(); salva(); aggChatCmd(); };
+    mostraEs();
+    riga.append(testa, lab1, r1, lab2, anim, mutoC, lab3, risp, esRisp, r2);
     box.appendChild(riga);
   });
 }
+// risposta di un comando (uguale in overlay.html)
+function componiRisposta(modello, utente, resto, piattaforma){
+  const casuale = (a, b) => { if (b < a) [a, b] = [b, a];
+    const u = new Uint32Array(1); crypto.getRandomValues(u); return a + (u[0] % (b - a + 1)); };
+  const bersaglio = (String(resto || '').split(/\s+/)[0] || '').replace(/^@+/, '') || utente;
+  return String(modello)
+    .replace(/\{numero(?::\s*(-?\d+)\s*-\s*(-?\d+))?\}/gi, (_, a, b) => String(a !== undefined ? casuale(Number(a), Number(b)) : casuale(1, 100)))
+    .replace(/\{scegli:([^}]*)\}/gi, (_, l) => { const v = l.split('|').map(x => x.trim()).filter(Boolean); return v.length ? v[casuale(0, v.length - 1)] : ''; })
+    .replace(/\{utente\}/gi, utente || '')
+    .replace(/\{bersaglio\}/gi, bersaglio || '')
+    .replace(/\{testo\}/gi, String(resto || ''))
+    .replace(/\{piattaforma\}/gi, String(piattaforma || '').toLowerCase() === 'kick' ? 'Kick' : 'Twitch')
+    .slice(0, 480);
+}
+// avviso se ci sono risposte in chat ma Twitch non ha il permesso di scrivere
+function aggChatCmd(){
+  const box = $('cmdChatAvviso'); if (!box) return;
+  const servono = S.comandi.some(c => String(c.r || '').trim());
+  const sc = twInfo ? (twInfo.scopes || []) : null;
+  box.innerHTML = !servono ? '' : !token ? '<div class="avviso">Collega Twitch (scheda 🔗 Collegamenti) per le risposte in chat.</div>'
+    : (sc && !sc.includes('user:write:chat')) ? '<div class="avviso">✍️ Manca il permesso per scrivere in chat: in 🔗 Collegamenti premi Scollega Twitch e poi Collega Twitch di nuovo.</div>' : '';
+}
+$('esempioBatteria').onclick = () => {
+  if (S.comandi.some(c => normCmd(c.c) === '!batteria')){ alert('C\'è già un comando !batteria.'); return; }
+  S.comandi.push({ c: '!batteria', file: '', img: '', chi: 'tutti', cd: 10, r: '🔋 {bersaglio} ha il {numero}% di batteria!' });
+  disegnaCmd(); salva(); aggChatCmd();
+};
 $('aggiungiCmd').onclick = () => {
-  S.comandi.push({ c: '', file: '', img: '', chi: 'tutti', cd: 30 });
+  S.comandi.push({ c: '', file: '', img: '', chi: 'tutti', cd: 30, r: '' });
   disegnaCmd(); salva();
   const ins = $('listaCmd').querySelectorAll('input[type=text]'); ins[ins.length - 1]?.focus();
 };
@@ -1394,7 +1526,7 @@ function aggChatRuota(){
 $('ruChat').onchange = e => { S.ruota.chat = e.target.checked; aggChatRuota(); salva(); };
 $('ruMsg').value = S.ruota.msgChat || PREDEFINITE.ruota.msgChat;
 $('ruMsg').oninput = e => { S.ruota.msgChat = e.target.value; salva(); };
-aggChatRuota();
+aggChatRuota(); aggChatCmd();
 
 // ---------- ALERT FISSI ----------
 function disegnaFissi(){
@@ -1620,7 +1752,7 @@ function applicaImpostazioni(U, pagina){
     const pt = U.riscattabiliPiatt || {};
     S.riscattabili = Object.entries(U.riscattabili).map(([nome, file]) => ({ nome, file: file || '', img: img[nome] || '', piatt: pt[nome] || 'tutte' }));
   }
-  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30 }));
+  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '' }));
   if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
   if (U.effetti && typeof U.effetti === 'object') S.effetti = { ...U.effetti };
   if (pagina && pagina.clientId && !S.clientId) S.clientId = pagina.clientId;
@@ -1674,6 +1806,7 @@ async function recuperaDalSito(forza){
 // ---------- IMPORTA DA UN VECCHIO LINK ----------
 $('importaVai').onclick = () => {
   let v = $('importaLink').value.replace(/\s+/g, '');
+  if (v.includes(PREFISSO_APP)){ usaCodiceApp(v); return; }
   // il "#" a volte viene salvato come %23 (o tutto il link è codificato)
   for (let i = 0; i < 2 && /%23|%26|%3D/i.test(v) && !/[#?&]c=/.test(v); i++){ try { v = decodeURIComponent(v); } catch { break; } }
   const mc = v.match(/(?:^|[#?&])c=([A-Za-z0-9_\-+/=%]+)/);
@@ -1925,9 +2058,54 @@ function aggiornaRiepilogo(){
   $('palCollegamenti').style.display = (gh && (tw || kk)) ? 'none' : '';
 }
 
+// ---------- APP SULL'IPHONE ----------
+// Nell'iPhone l'app della schermata Home ha una memoria tutta sua (separata da Safari):
+// il "codice per l'app" ci porta le chiavi e il link già messo in Moblin.
+function codiceApp(){
+  const d = { v: 1, gh: ghToken || '', repo: ghRepo || '', tw: token || '', cid: S.clientId || '', link: ultimoLinkCopiato || '' };
+  return PREFISSO_APP + btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function leggiCodiceApp(testo){
+  const v = (testo || '').replace(/\s+/g, '');
+  const i = v.indexOf(PREFISSO_APP); if (i < 0) return null;
+  let c = v.slice(i + PREFISSO_APP.length).replace(/-/g, '+').replace(/_/g, '/');
+  while (c.length % 4) c += '=';
+  try { const d = JSON.parse(decodeURIComponent(escape(atob(c)))); return d && d.v ? d : null; } catch { return null; }
+}
+function usaCodiceApp(testo){
+  const d = leggiCodiceApp(testo);
+  if (!d){ alert('Questo non è il codice per l\'app (deve iniziare con “CUZZIAPP:”). Ricopialo da Safari con “📲 Copia codice per l\'app”.'); return false; }
+  if (d.gh) mem.set('ghToken', d.gh);
+  if (d.repo) mem.set('ghRepo', d.repo);
+  if (d.tw) mem.set('twToken', d.tw);
+  if (d.link) mem.set('ultimoLink', d.link);
+  if (d.cid){ S.clientId = d.cid; mem.set('impostazioni', JSON.stringify(S)); }
+  alert('App collegata ✔' + (d.gh ? '\n• GitHub' : '') + (d.tw ? '\n• Twitch (stessa chiave: il link in Moblin non cambia)' : '') +
+    '\n\nOra la pagina si ricarica.');
+  location.reload();
+  return true;
+}
+function mostraApp(){
+  $('appSafari').style.display = inApp ? 'none' : '';
+  $('appDentro').style.display = inApp ? '' : 'none';
+  const pronta = inApp && !!ghToken;
+  $('appDaCollegare').style.display = inApp && !pronta ? '' : 'none';
+  $('appPronta').style.display = pronta ? '' : 'none';
+}
+$('copiaCodiceApp').onclick = () => {
+  if (!ghToken && !token){ alert('Prima collega GitHub e Twitch qui in Safari: il codice serve a portarli nell\'app.'); return; }
+  copia(codiceApp(), 'Codice copiato ✔\n\nOra in Safari: Condividi → Aggiungi alla schermata Home → Aggiungi.\nPoi apri “Alert Cuzzi” dalla Home e incolla il codice.');
+};
+$('incollaCodiceApp').onclick = async () => {
+  try { $('codiceApp').value = await navigator.clipboard.readText(); }
+  catch { alert('Non riesco a leggere gli appunti: tieni premuto nel campo e scegli “Incolla”.'); }
+};
+$('usaCodiceApp').onclick = () => usaCodiceApp($('codiceApp').value);
+mostraApp();
+
 // ---------- AVVIO ----------
 disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); salva();
-mostraTab(mem.get('tab') || 'collegamenti');
+mostraTab(inApp && !ghToken ? 'collegamenti' : (mem.get('tab') || 'collegamenti'));
 if (dispositivoNuovo) recuperaDalSito(true).then(ok => { if (ok) location.reload(); });
 aggiornaKick();
 avviaGitHub();

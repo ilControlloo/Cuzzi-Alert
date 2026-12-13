@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-09g';
+const VERSIONE = '2026-12-13a';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -632,7 +632,33 @@ const VERSIONE = '2026-12-09g';
     if (!cmd) return;
     if (lv < (RICHIESTO[cmd.chi] || 1)){ log('Comando ' + parola + ': ' + nome + ' non ha il permesso'); return; }
     if (!puoi(parola, cmd.cd, lv)) return;
+    const risposta = String(cmd.r || '').trim();
+    if (risposta){
+      const resto = String(testo).trim().slice(String(testo).trim().split(/\s+/)[0].length).trim();
+      const frase = componiRisposta(risposta, nome, resto, piattaforma);
+      if (ANTEPRIMA) accoda({ id: 'risp-' + id, tipo: 'info', titolo: '💬 Risposta in chat', nome: frase, dettaglio: parola, piattaforma });
+      else if (String(piattaforma).toUpperCase() === 'KICK') log('Comando ' + parola + ' da Kick: nella chat di Kick non posso scrivere, risposta saltata (' + frase + ')');
+      else scriviInChat(frase);
+    }
+    // senza suono né animazione (ma con la risposta) non serve l'alert a schermo
+    if (risposta && !cmd.s && !cmd.a) return;
     accoda({ id: 'cmd-' + id, tipo: 'comando', titolo: 'Comando', nome, dettaglio: parola, comando: cmd, piattaforma });
+  }
+  // risposta di un comando (uguale in index.html):
+  // {utente} chi lo usa · {bersaglio} chi è scritto dopo il comando (o chi lo usa) · {testo} quello scritto dopo
+  // {numero} da 1 a 100 · {numero:5-50} · {scegli:sì|no|forse} · {piattaforma}
+  function componiRisposta(modello, utente, resto, piattaforma){
+    const casuale = (a, b) => { if (b < a) [a, b] = [b, a];
+      const u = new Uint32Array(1); (window.crypto || crypto).getRandomValues(u); return a + (u[0] % (b - a + 1)); };
+    const bersaglio = (String(resto || '').split(/\s+/)[0] || '').replace(/^@+/, '') || utente;
+    return String(modello)
+      .replace(/\{numero(?::\s*(-?\d+)\s*-\s*(-?\d+))?\}/gi, (_, a, b) => String(a !== undefined ? casuale(Number(a), Number(b)) : casuale(1, 100)))
+      .replace(/\{scegli:([^}]*)\}/gi, (_, l) => { const v = l.split('|').map(x => x.trim()).filter(Boolean); return v.length ? v[casuale(0, v.length - 1)] : ''; })
+      .replace(/\{utente\}/gi, utente || '')
+      .replace(/\{bersaglio\}/gi, bersaglio || '')
+      .replace(/\{testo\}/gi, String(resto || ''))
+      .replace(/\{piattaforma\}/gi, String(piattaforma || '').toLowerCase() === 'kick' ? 'Kick' : 'Twitch')
+      .slice(0, 480);
   }
   // "!premi A, B, C" · "!premi 3 Testo" · "!premi reset" · "!premi" (mostra i premi)
   function cambiaPremi(resto, nome, piattaforma, id){
