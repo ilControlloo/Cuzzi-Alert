@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-13T21:28:38.955Z",
+ "salvato": "2026-12-14T06:37:17.467Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -98,37 +98,21 @@
     "s": "",
     "a": "la-bovva.mov",
     "chi": "tutti",
-    "cd": 30
+    "cd": 120
    },
    {
     "c": "!sedile",
     "s": "",
     "a": "elenco-salvini.mov",
     "chi": "tutti",
-    "cd": 30
+    "cd": 60
    },
    {
     "c": "!ultimacena",
     "s": "",
     "a": "ultima-cena.mp4",
     "chi": "tutti",
-    "cd": 30
-   },
-   {
-    "c": "!batteria",
-    "s": "",
-    "a": "",
-    "chi": "tutti",
-    "cd": 10,
-    "r": "🔋 {bersaglio} ha il {numero}% di batteria"
-   },
-   {
-    "c": "!comandi",
-    "s": "",
-    "a": "",
-    "chi": "tutti",
-    "cd": 30,
-    "r": "❗️lore❗️discord❗️social❗️cuzzimma❗️404❗️nina❗️vabene❗️schiuma❗️ultimacena❗️sedile❗️batteria❗️meteo {nome città}❗️domenica (solo sub)👾Minigiochi:❗️coinflip {head/tail} {puntata}❗️scramble❗️trivia❗️quiz"
+    "cd": 60
    }
   ],
   "comandiRiquadro": false,
