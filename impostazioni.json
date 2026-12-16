@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-16T15:36:19.021Z",
+ "salvato": "2026-12-16T22:08:58.341Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -153,6 +153,20 @@
     "chi": "tutti",
     "cd": 30,
     "r": "{bersaglio} è stato fermato dalla pattuglia dei caccabicchieri e l'alcool test dice che ha il tasso alcolemico al {numero}% 🚨🍷"
+   },
+   {
+    "c": "!si",
+    "s": "",
+    "a": "si-senza-chat.mov",
+    "chi": "tutti",
+    "cd": 30
+   },
+   {
+    "c": "!no",
+    "s": "",
+    "a": "nononono.mp4",
+    "chi": "tutti",
+    "cd": 30
    }
   ],
   "comandiRiquadro": false,
