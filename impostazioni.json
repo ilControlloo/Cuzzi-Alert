@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-16T15:18:46.713Z",
+ "salvato": "2026-12-16T15:29:39.166Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -136,7 +136,23 @@
     "a": "",
     "chi": "tutti",
     "cd": 30,
-    "r": "❗️lore❗️discord❗️social❗️cuzzimma❗️404❗️nina❗️vabene❗️schiuma❗️ultimacena❗️sedile❗️batteria❗️meteo {nome città}❗️domenica (solo sub)👾Minigiochi:❗️coinflip {head/tail} {puntata}❗️scramble❗️trivia❗️quiz"
+    "r": "❗️lore❗️discord❗️social❗️cuzzimma❗️404❗️nina❗️vabene❗️schiuma❗️ultimacena❗️sedile❗️batteria❗️puntipatente❗️tassoalcolemico❗️meteo {nome città}❗️domenica (solo sub)👾Minigiochi:❗️coinflip {head/tail} {puntata}❗️scramble❗️trivia❗️quiz"
+   },
+   {
+    "c": "!puntipatente",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "A @$(sender) sono rimasti $(random 1 20) punti della patente 🚗"
+   },
+   {
+    "c": "!tassoalcolemico",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "@$(sender) è stato fermato dalla pattuglia dei caccabicchieri e l'alcool test dice che ha il tasso alcolemico al $(random 1 100)% 🚨🍷"
    }
   ],
   "comandiRiquadro": false,
