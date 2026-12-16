@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-14T06:37:30.919Z",
+ "salvato": "2026-12-16T15:10:55.933Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -44,7 +44,8 @@
    "Respira 🌬️": "sospiro.mp3",
    "Consigliami un gioco!🎮": "soldi-super-mario.mp3",
    "Bevi💧": "water-gulp-minecraft.mp3",
-   "Santa Cuzzi👼🏼": ""
+   "Santa Cuzzi👼🏼": "",
+   "Evil Cuzzi👹": ""
   },
   "pausaCoda": 1,
   "immagini": {
@@ -59,7 +60,8 @@
   },
   "riscattabiliImg": {
    "Come ti senti?": "come-ti-senti.mov",
-   "Santa Cuzzi👼🏼": "d49cf76e-334b-4ef7-abb0-20cb23d3bc7c.mp4"
+   "Santa Cuzzi👼🏼": "d49cf76e-334b-4ef7-abb0-20cb23d3bc7c.mp4",
+   "Evil Cuzzi👹": "evil-cuzzi-con-suono.mp4"
   },
   "riscattabiliPiatt": {},
   "effetti": {
@@ -84,7 +86,7 @@
     "s": "",
     "a": "se-lovo.mov",
     "chi": "tutti",
-    "cd": 60
+    "cd": 30
    },
    {
     "c": "!vabene",
@@ -98,21 +100,37 @@
     "s": "",
     "a": "la-bovva.mov",
     "chi": "tutti",
-    "cd": 120
+    "cd": 30
    },
    {
     "c": "!sedile",
     "s": "",
     "a": "elenco-salvini.mov",
     "chi": "tutti",
-    "cd": 60
+    "cd": 30
    },
    {
     "c": "!ultimacena",
     "s": "",
     "a": "ultima-cena.mp4",
     "chi": "tutti",
-    "cd": 60
+    "cd": 30
+   },
+   {
+    "c": "!batteria",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 10,
+    "r": "🔋 {bersaglio} ha il {numero}% di batteria"
+   },
+   {
+    "c": "!comandi",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "❗️lore❗️discord❗️social❗️cuzzimma❗️404❗️nina❗️vabene❗️schiuma❗️ultimacena❗️sedile❗️batteria❗️meteo {nome città}❗️domenica (solo sub)👾Minigiochi:❗️coinflip {head/tail} {puntata}❗️scramble❗️trivia❗️quiz"
    }
   ],
   "comandiRiquadro": false,
