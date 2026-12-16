@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-16T15:12:09.305Z",
+ "salvato": "2026-12-16T15:18:34.024Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -75,6 +75,12 @@
     "modo": "verde",
     "colore": "#00ff00",
     "tol": 0.4,
+    "morb": 0.08
+   },
+   "evil-cuzzi-con-suono.mp4": {
+    "modo": "doppio",
+    "colore": "#00ff00",
+    "tol": 0.12,
     "morb": 0.08
    }
   },
