@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-16T15:32:51.357Z",
+ "salvato": "2026-12-16T15:33:33.876Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -152,7 +152,7 @@
     "a": "",
     "chi": "tutti",
     "cd": 30,
-    "r": "{bersaglio} è stato fermato dalla pattuglia dei caccabicchieri e l'alcool test dice che ha il tasso alcolemico al $(random 1 100)% 🚨🍷"
+    "r": "{bersaglio} è stato fermato dalla pattuglia dei caccabicchieri e l'alcool test dice che ha il tasso alcolemico al {numero}% 🚨🍷"
    }
   ],
   "comandiRiquadro": false,
