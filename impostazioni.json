@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-17T04:46:48.868Z",
+ "salvato": "2026-12-20T10:00:44.180Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -167,6 +167,14 @@
     "a": "nononono.mp4",
     "chi": "tutti",
     "cd": 30
+   },
+   {
+    "c": "!giveway",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "https://www.cdkeyit.it/giveaway/ilcontrolloo/natale/f7D4M-353024547/"
    }
   ],
   "comandiRiquadro": false,
