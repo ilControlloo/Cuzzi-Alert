@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-20T10:00:44.180Z",
+ "salvato": "2026-12-20T11:15:18.709Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -169,7 +169,7 @@
     "cd": 30
    },
    {
-    "c": "!giveway",
+    "c": "!giveaway",
     "s": "",
     "a": "",
     "chi": "tutti",
