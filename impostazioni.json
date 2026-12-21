@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-21T09:03:44.345Z",
+ "salvato": "2026-12-21T09:11:20.157Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -45,7 +45,8 @@
    "Consigliami un gioco!🎮": "soldi-super-mario.mp3",
    "Bevi💧": "water-gulp-minecraft.mp3",
    "Santa Cuzzi👼🏼": "",
-   "Evil Cuzzi👹": ""
+   "Evil Cuzzi👹": "",
+   "Text-to-Speech": ""
   },
   "pausaCoda": 1,
   "immagini": {
@@ -64,6 +65,22 @@
    "Evil Cuzzi👹": "evil-cuzzi-con-suono.mp4"
   },
   "riscattabiliPiatt": {},
+  "riscattabiliVol": {},
+  "riscattabiliTTS": {
+   "Text-to-Speech": true
+  },
+  "volumi": {
+   "follow": 1,
+   "sub": 1,
+   "resub": 1,
+   "gift": 1,
+   "bits": 1,
+   "kicks": 1,
+   "raid": 1,
+   "premio": 1,
+   "ruota": 1
+  },
+  "ttsRiscNome": true,
   "effetti": {
    "d49cf76e-334b-4ef7-abb0-20cb23d3bc7c.mp4": {
     "modo": "doppio",
