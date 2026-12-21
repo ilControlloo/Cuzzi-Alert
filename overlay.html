@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-13a';
+const VERSIONE = '2026-12-20a';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -202,6 +202,22 @@ const VERSIONE = '2026-12-13a';
     const p = String(piattaforma || '').toLowerCase(), P = C.riscattabiliPiatt || {}, out = {};
     Object.keys(mappa || {}).forEach(k => { const x = P[k] || 'tutte'; if (x === 'tutte' || !p || x === p) out[k] = mappa[k]; });
     return out;
+  }
+  // volume: quello generale × quello dell'alert / riscattabile / comando (0–100%, regolato nella pagina)
+  function volumeFinale(vol = 1){
+    const v = Number(vol); return Math.max(0, Math.min(1, (C.volume ?? .8) * (isFinite(v) ? Math.max(0, Math.min(1, v)) : 1)));
+  }
+  function volumePer(a){
+    const num = x => (x === undefined || x === null || x === '' || !isFinite(Number(x))) ? undefined : Number(x);
+    if (a.tipo === 'comando') return num(a.comando?.v) ?? 1;
+    const V = C.volumi || {};
+    if (a.tipo === 'premio'){
+      const trovato = perPremio(perPiattaforma(C.riscattabili, a.piattaforma), a.premio) !== undefined
+        || !!perPremio(perPiattaforma(C.riscattabiliImg, a.piattaforma), a.premio);
+      if (trovato) return num(perPremio(perPiattaforma(C.riscattabiliVol, a.piattaforma), a.premio)) ?? 1;
+      return num(V.premio) ?? 1;   // riscattabile non impostato: usa il volume del suono base
+    }
+    return num(V[a.tipo]) ?? 1;
   }
   function suonoPer(a){
     if (a.tipo === 'comando') return a.comando?.s || '';
@@ -310,7 +326,7 @@ const VERSIONE = '2026-12-13a';
   // file video (webm, mp4, mov): si vedono sopra il riquadro, con il loro audio
   const VIDEO_RE = /\.(webm|mp4|mov)$/i;
   // comeVideo=true solo quando il video deve anche vedersi; altrimenti anche un mp4 si suona come audio
-  function avviaSuono(file, comeVideo = false){
+  function avviaSuono(file, comeVideo = false, vol = 1){
     let risDurata, risFine;
     const durata = new Promise(r => risDurata = r);
     const fine = new Promise(r => risFine = r);
@@ -328,7 +344,7 @@ const VERSIONE = '2026-12-13a';
     } else {
       au = new Audio(url);
     }
-    au.volume = Math.max(0, Math.min(1, C.volume ?? .8));
+    au.volume = volumeFinale(vol);
     const durataNota = () => (au.duration && isFinite(au.duration)) ? au.duration : 0;
     const finito = () => { risDurata(durataNota()); risFine(); };
     au.addEventListener('ended', finito);
@@ -362,6 +378,15 @@ const VERSIONE = '2026-12-13a';
     const intro = cfg.ttsNome ? `${nome || 'Anonimo'} ha mandato ${bits} bits` : '';
     const f = [intro, msg].filter(Boolean).join(': ');
     return f.slice(0, 200) || null;
+  }
+  // riscattabile con "leggi il messaggio" acceso: legge quello che ha scritto lo spettatore
+  function frasePremio(a, cfg){
+    if (!a.input) return null;
+    if (!perPremio(perPiattaforma(cfg.riscattabiliTTS, a.piattaforma), a.premio)) return null;
+    const msg = pulisciTTS(a.input, cfg);
+    if (!msg) return null;
+    const intro = cfg.ttsRiscNome !== false ? `${a.nome || 'Qualcuno'} dice` : '';
+    return [intro, msg].filter(Boolean).join(': ').slice(0, 220);
   }
   // parla e si risolve quando ha finito (max 30 s)
   function parla(frase, cfg){
@@ -407,7 +432,8 @@ const VERSIONE = '2026-12-13a';
     const videoConAudio = !fileSuono && fileAnim && VIDEO_RE.test(fileAnim);
     // il video si vede sempre MUTO e il suo audio parte a parte come un suono normale:
     // su iPhone un video che parte da solo CON audio può essere bloccato, muto no
-    const audio = avviaSuono(videoConAudio ? fileAnim : fileSuono);
+    const vol = volumePer(a);
+    const audio = avviaSuono(videoConAudio ? fileAnim : fileSuono, false, vol);
     if (a.tipo === 'premio'){
       const trovato = perPremio(perPiattaforma(C.riscattabili, a.piattaforma), a.premio) !== undefined || !!perPremio(perPiattaforma(C.riscattabiliImg, a.piattaforma), a.premio);
       const altrove = !trovato && perPremio(C.riscattabili, a.premio) !== undefined;
@@ -415,19 +441,20 @@ const VERSIONE = '2026-12-13a';
         trovato ? 'trovato' : altrove ? 'c\'è, ma è impostato solo per l\'altra piattaforma → uso suono e animazione base'
                 : 'NON trovato tra quelli impostati (controlla il nome) → uso suono e animazione base · impostati per ' + (a.piattaforma || '') + ': ' +
                   (Object.keys(perPiattaforma(C.riscattabili, a.piattaforma)).join(' · ') || 'nessuno'),
-        '· suono:', (videoConAudio ? 'audio del video ' + fileAnim : fileSuono) || 'nessuno', '· animazione:', fileAnim || 'nessuna');
+        '· suono:', (videoConAudio ? 'audio del video ' + fileAnim : fileSuono) || 'nessuno', '· animazione:', fileAnim || 'nessuna',
+        '· volume:', Math.round(vol * 100) + '%');
     }
     const blocco = document.createElement('div');
     blocco.className = 'blocco';
     const anim = fileAnim ? creaAnim(fileAnim, !videoConAudio) : null;
     // se l'audio del video non parte come suono, provo a riattivare l'audio del video stesso
     if (videoConAudio && anim && anim.tagName === 'VIDEO' && audio.el)
-      audio.el.addEventListener('error', () => { anim.muted = false; anim.currentTime = 0; anim.play().catch(() => { anim.muted = true; anim.play().catch(() => {}); }); });
+      audio.el.addEventListener('error', () => { anim.volume = volumeFinale(vol); anim.muted = false; anim.currentTime = 0; anim.play().catch(() => { anim.muted = true; anim.play().catch(() => {}); }); });
     if (anim) blocco.appendChild(anim);
     stage.appendChild(blocco);
     const durataAudio = await audio.durata;
     const base = (C.durataAlertSecondi || 6);
-    const frase = a.tipo === 'bits' ? fraseBits(a.nome, a.bits, a.messaggio, C) : null;
+    const frase = a.tipo === 'bits' ? fraseBits(a.nome, a.bits, a.messaggio, C) : a.tipo === 'premio' ? frasePremio(a, C) : null;
     // stima per la barra: suono + voce (circa 14 caratteri al secondo)
     const stimaVoce = frase ? frase.length / 14 / (Number(C.ttsVel) || 1) + .5 : 0;
     const durata = Math.max(base, Math.min(durataAudio + .5 + stimaVoce, 45));
@@ -562,7 +589,7 @@ const VERSIONE = '2026-12-13a';
     let giro = null;
     if (ru.suonoGiro){
       giro = new Audio(encodeURIComponent(ru.suonoGiro)); giro.loop = true;
-      giro.volume = Math.max(0, Math.min(1, C.volume ?? .8)); giro.play().catch(() => {});
+      giro.volume = volumeFinale((C.volumi || {}).ruota ?? 1); giro.play().catch(() => {});
     }
     await attendi(500);
     disco.style.transition = `transform ${durata}s cubic-bezier(.12,.65,.1,1)`;
@@ -578,14 +605,15 @@ const VERSIONE = '2026-12-13a';
     let aSp = j >= 0 ? ((ru.animSpicchi || [])[j] || '') : '';
     if (sSp && VIDEO_RE.test(sSp) && !aSp){ aSp = sSp; sSp = ''; }
     const videoConAudio = !sSp && aSp && VIDEO_RE.test(aSp);       // video senza suono scelto → si sente il video
-    const fine = avviaSuono(videoConAudio ? aSp : (sSp || ru.suonoFine));
+    const volRuota = (C.volumi || {}).ruota ?? 1;
+    const fine = avviaSuono(videoConAudio ? aSp : (sSp || ru.suonoFine), false, volRuota);
     let animEl = null;
     if (aSp){
       animEl = document.createElement('div'); animEl.className = 'animSpicchio';
       const m = creaAnim(aSp, !videoConAudio);
       if (m){ animEl.appendChild(m); wrap.appendChild(animEl); }
       if (videoConAudio && m && m.tagName === 'VIDEO' && fine.el)
-        fine.el.addEventListener('error', () => { m.muted = false; m.currentTime = 0; m.play().catch(() => { m.muted = true; m.play().catch(() => {}); }); });
+        fine.el.addEventListener('error', () => { m.volume = volumeFinale(volRuota); m.muted = false; m.currentTime = 0; m.play().catch(() => { m.muted = true; m.play().catch(() => {}); }); });
     }
     if (sSp || aSp) log('Ruota: spicchio con', [sSp, aSp].filter(Boolean).join(' + '));
     const el = document.createElement('div'); el.className = 'alert';
@@ -722,6 +750,12 @@ const VERSIONE = '2026-12-13a';
     if (!e.data) return;
     if (e.data.tipoTest === 'ruota') return accoda({ id: 'test-ruota-' + Date.now(), tipo: 'ruota', titolo: 'Ruota della fortuna', nome: 'ViewerDiProva', piattaforma: 'TWITCH' });
     if (e.data.tipoTest) accoda(esempio(e.data.tipoTest));
+    // prova di un riscattabile preciso (dalla sua riga nella pagina)
+    if (e.data.premioTest){
+      const t = e.data.premioTest;
+      accoda({ id: 'test-premio-' + Date.now(), tipo: 'premio', titolo: 'Riscattabile', nome: 'ViewerDiProva', premio: t.premio,
+        input: t.input || '', dettaglio: t.premio + (t.input ? ` · ${t.input}` : ''), piattaforma: t.piattaforma || 'TWITCH' });
+    }
     // simula un messaggio di chat: { testo, nome, livello: 'tutti'|'sub'|'mod'|'streamer', piattaforma }
     if (e.data.chatTest){
       const t = e.data.chatTest, lv = t.livello || 'tutti';
@@ -740,7 +774,7 @@ const VERSIONE = '2026-12-13a';
                dettaglio:'100 bits · Ciao Cuzzi, che bella live!', piattaforma:'TWITCH'},
       kicks:  {titolo:'Kicks', nome:'ViewerDiProva', dettaglio:'100 Kicks', piattaforma:'KICK'},
       raid:   {titolo:'Raid in arrivo', nome:'StreamerAmica', dettaglio:'con 25 spettatori', piattaforma:'TWITCH'},
-      premio: {titolo:'Riscattabile', nome:'ViewerDiProva', premio:Object.keys(C.riscattabili||{})[0]||'Premio', piattaforma:'TWITCH'}
+      premio: {titolo:'Riscattabile', nome:'ViewerDiProva', premio:Object.keys(C.riscattabili||{})[0]||'Premio', input:'Ciao Sofia, questo è un messaggio di prova!', piattaforma:'TWITCH'}
     }[tipo] || {titolo:tipo, nome:'Test'};
     if (tipo === 'premio') m.dettaglio = m.premio;
     return {tipo, ...m};
@@ -861,7 +895,7 @@ const VERSIONE = '2026-12-13a';
         return accoda({ id, tipo: 'raid', titolo: 'Raid in arrivo', nome: e.from_broadcaster_user_name,
           dettaglio: `con ${e.viewers} spettatori`, piattaforma: P });
       case 'channel.channel_points_custom_reward_redemption.add':
-        return accoda({ id, tipo: 'premio', titolo: 'Riscattabile', nome: e.user_name, premio: e.reward.title,
+        return accoda({ id, tipo: 'premio', titolo: 'Riscattabile', nome: e.user_name, premio: e.reward.title, input: e.user_input || '',
           dettaglio: e.reward.title + (e.user_input ? ` · ${e.user_input}` : ''), piattaforma: P });
     }
   }
@@ -971,7 +1005,7 @@ const VERSIONE = '2026-12-13a';
         const titolo = meta.reward_title || meta.reward.title;
         if (!giaVistoKick('premio|' + normKick(titolo) + '|' + normKick(nomeDi(meta.username, d.sender?.username))))
         accoda({ id: 'k-msg-' + (d.id || Date.now()), tipo: 'premio', titolo: 'Riscattabile', nome: nomeDi(meta.username, d.sender?.username),
-          premio: titolo, dettaglio: titolo + (meta.user_input ? ` · ${meta.user_input}` : ''), piattaforma: P });
+          premio: titolo, input: meta.user_input || '', dettaglio: titolo + (meta.user_input ? ` · ${meta.user_input}` : ''), piattaforma: P });
       }
       const tipi = ((d.sender?.identity?.badges) || []).map(x => String(x.type || '').toLowerCase());
       messaggioChat(P, nomeDi(d.sender?.username, d.sender?.slug), d.content, {
@@ -987,7 +1021,7 @@ const VERSIONE = '2026-12-13a';
       const input = d.user_input || d.input || d.message || '';
       return accoda({ id, tipo: 'premio', titolo: 'Riscattabile',
         nome: nomeDi(d.username, d.user_display_name, d.user?.username, d.redeemer?.username, d.sender?.username),
-        premio: titolo, dettaglio: titolo + (input ? ` · ${input}` : ''), piattaforma: P });
+        premio: titolo, input, dettaglio: titolo + (input ? ` · ${input}` : ''), piattaforma: P });
     }
     if (/GiftedSubscriptions|GiftsLeaderboard/i.test(ev)){
       if (/Leaderboard/i.test(ev)) return;

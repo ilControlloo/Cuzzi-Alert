@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Impostazioni alert – CUZZI00</title>
+<title>CuzziBot 💎</title>
 <!-- app nella schermata Home dell'iPhone (Condividi → Aggiungi alla schermata Home) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Alert Cuzzi">
-<meta name="application-name" content="Alert Cuzzi">
+<meta name="apple-mobile-web-app-title" content="CuzziBot">
+<meta name="application-name" content="CuzziBot">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#140b20">
 <link rel="apple-touch-icon" href="icona-app.png">
 <link rel="icon" type="image/png" href="icona-app.png">
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root{--lilla:#c9a7ff;--ametista:#9b6dff;--bordo:#4b2f7a;--card:#1e1230;--fondo:#140b20}
   *{box-sizing:border-box}
@@ -24,6 +24,27 @@
     border-bottom:1px solid var(--bordo);padding-top:env(safe-area-inset-top)}
   .testataDentro{max-width:720px;margin:0 auto;padding:10px 16px 2px}
   .testata h1{font-size:1.25rem;margin:0}
+  /* logo CuzziBot */
+  .logo{display:flex;align-items:center;gap:.3em;font-family:"Fredoka","Quicksand",system-ui,sans-serif;font-weight:700;letter-spacing:.01em;line-height:1}
+  .testata h1.logo{font-size:1.75rem}
+  .logoTesto{background:linear-gradient(100deg,#ffd6f5 0%,#ff8fd8 30%,#c9a7ff 62%,#9b6dff 100%);-webkit-background-clip:text;background-clip:text;
+    color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 10px rgba(201,167,255,.45)) drop-shadow(0 2px 0 rgba(75,47,122,.9))}
+  .logoBot{font-weight:600;margin-left:.04em}
+  .logoGemma{font-size:.85em;filter:drop-shadow(0 0 6px rgba(155,109,255,.9));animation:gemma 3.2s ease-in-out infinite}
+  .logoStella{font-size:.55em;color:#ffe9a8;align-self:flex-start;margin-top:-.1em;animation:stella 2.4s ease-in-out infinite}
+  @keyframes gemma{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}
+  @keyframes stella{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+  @media (prefers-reduced-motion:reduce){.logoGemma,.logoStella{animation:none}}
+  /* volume per alert / riscattabile / comando */
+  .volBox{grid-column:1/-1;margin:4px 0 0}
+  .volBtn{margin:0;padding:.35em .7em;font-size:.85rem;background:#2d1b47;border:1px solid var(--bordo);color:#efe6ff;border-radius:999px;font-weight:700}
+  .volBtn.aperto{background:var(--ametista);color:#fff}
+  .volPannello{margin:6px 0 2px;padding:10px 12px 8px;border:1px solid var(--bordo);border-radius:12px;background:#0e0717}
+  .volPannello input[type=range]{width:100%;margin:0}
+  .volPerc{text-align:center;font-weight:700;font-size:1.15rem;color:var(--lilla);margin:4px 0 0}
+  .volPannello .volRiga{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+  .volPannello .volRiga span{font-size:.8rem;opacity:.75}
+  .ttsRisc{grid-column:1/-1;margin:6px 0 0;font-size:.92rem}
   .schede{max-width:720px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:6px 12px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .schede::-webkit-scrollbar{display:none}
   .schede button{flex:0 0 auto;margin:0;padding:.5em .85em;background:#2d1b47;border:1px solid var(--bordo);color:#efe6ff;
@@ -129,7 +150,7 @@
 <body>
 <header class="testata">
   <div class="testataDentro">
-    <h1>Alert CUZZI00 💎</h1>
+    <h1 class="logo" aria-label="CuzziBot"><span class="logoGemma" aria-hidden="true">💎</span><span class="logoTesto"><span class="logoCuzzi">Cuzzi</span><span class="logoBot">Bot</span></span><span class="logoStella" aria-hidden="true">✦</span></h1>
     <p class="aiuto" id="versioneTesto" style="margin:0"></p>
   </div>
   <nav class="schede" id="schede">
@@ -452,6 +473,15 @@
     <input id="pausaCoda" type="range" min="0" max="5" step="0.5">
   </div>
 
+  <!-- VOCE RISCATTABILI -->
+  <div class="card" data-tab="voce">
+    <h2>🗣️ Voce per i riscattabili</h2>
+    <p class="aiuto">Per i riscattabili dove lo spettatore scrive un messaggio (es. “TTS”), accendi
+      <b>🗣️ Leggi ad alta voce il messaggio</b> nella loro riga, nella scheda 🎁 Riscattabili.
+      Il messaggio viene letto dopo il suono, con la stessa voce, velocità, lunghezza massima e parole vietate dei Bits (qui sotto).</p>
+    <label class="toggle"><input type="checkbox" id="ttsRiscNome"> Dì anche chi l'ha scritto (“Mario dice: …”)</label>
+  </div>
+
   <!-- VOCE BITS -->
   <div class="card" data-tab="voce">
     <h2>🗣️ Voce per i Bits</h2>
@@ -511,7 +541,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-13a';
+const VERSIONE = '2026-12-20a';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -523,7 +553,9 @@ const PREDEFINITE = {
            bits:'suono-gift.mp3', kicks:'suono-gift.mp3', raid:'suono-raid.mp3', premio:'suono-premio.mp3' },
   attivi: { follow:true, sub:true, resub:true, gift:true, bits:true, kicks:true, raid:true, premio:true },
   immagini: { follow:'', sub:'', resub:'', gift:'', bits:'', kicks:'', raid:'', premio:'' },
-  riscattabili: [], // [{nome, file, img}]
+  riscattabili: [], // [{nome, file, img, piatt, vol, tts}]
+  volumi: { follow:1, sub:1, resub:1, gift:1, bits:1, kicks:1, raid:1, premio:1, ruota:1 }, // 0–1 per tipo di alert
+  ttsRiscNome: true,
   twLogin: '', kickNome: 'cuzzi00', kickChiave: '',
   effetti: {},       // { 'video.mp4': { modo: 'verde'|'doppio', colore, tol, morb } }
   comandi: [],       // [{c:'!sirena', file, img, chi:'tutti', cd:30}]
@@ -545,7 +577,7 @@ const PREFISSO_APP = 'CUZZIAPP:';
 const dispositivoNuovo = !mem.get('impostazioni');
 let S;
 try { S = JSON.parse(mem.get('impostazioni')) || {}; } catch { S = {}; }
-S = { ...PREDEFINITE, ...S, suoni:{...PREDEFINITE.suoni, ...(S.suoni||{})}, attivi:{...PREDEFINITE.attivi, ...(S.attivi||{})},
+S = { ...PREDEFINITE, ...S, volumi:{...PREDEFINITE.volumi, ...(S.volumi||{})}, suoni:{...PREDEFINITE.suoni, ...(S.suoni||{})}, attivi:{...PREDEFINITE.attivi, ...(S.attivi||{})},
       immagini:{...PREDEFINITE.immagini, ...(S.immagini||{})} };
 if (!Array.isArray(S.riscattabili)) S.riscattabili = [];
 if (!Array.isArray(S.comandi)) S.comandi = [];
@@ -577,18 +609,23 @@ function perOverlay(){
   const risc = {};
   const riscImg = {};
   const riscPiatt = {};
+  const riscVol = {}, riscTTS = {};
   S.riscattabili.forEach(r => { if (r.nome.trim()){ risc[r.nome.trim()] = r.file; if (r.img) riscImg[r.nome.trim()] = r.img;
-    if (r.piatt && r.piatt !== 'tutte') riscPiatt[r.nome.trim()] = r.piatt; } });
+    if (r.piatt && r.piatt !== 'tutte') riscPiatt[r.nome.trim()] = r.piatt;
+    if (r.vol !== undefined && Number(r.vol) !== 1) riscVol[r.nome.trim()] = Number(r.vol);
+    if (r.tts) riscTTS[r.nome.trim()] = true; } });
   return {
     kickChannelId: Number(S.kickChannelId) || 0, kickChatroomId: Number(S.kickChatroomId) || 0,
     durataAlertSecondi: S.durataAlertSecondi, volume: S.volume, posizione: S.posizione,
     riscattabiliConRiquadro: S.riscattabiliConRiquadro, suoni: S.suoni, attivi: S.attivi, riscattabili: risc,
     pausaCoda: S.pausaCoda, immagini: S.immagini, riscattabiliImg: riscImg, riscattabiliPiatt: riscPiatt,
+    riscattabiliVol: riscVol, riscattabiliTTS: riscTTS, volumi: S.volumi, ttsRiscNome: S.ttsRiscNome !== false,
     effetti: Object.fromEntries(Object.entries(S.effetti).filter(([f, e]) => e && (e.modo === 'verde' || e.modo === 'doppio'))),
     twLogin: (S.twLogin || '').trim().toLowerCase(),
     kickChiave: (S.kickChiave || '').trim(),
     comandi: S.comandi.map(c => ({ c: normCmd(c.c), s: c.file || '', a: c.img || '', chi: c.chi || 'tutti', cd: Math.max(0, Number(c.cd) || 0),
-      ...(String(c.r || '').trim() ? { r: String(c.r).trim() } : {}) })).filter(c => c.c),
+      ...(String(c.r || '').trim() ? { r: String(c.r).trim() } : {}),
+      ...(c.v !== undefined && Number(c.v) !== 1 ? { v: Number(c.v) } : {}) })).filter(c => c.c),
     comandiRiquadro: !!S.comandiRiquadro,
     ruota: { ...S.ruota, comando: normCmd(S.ruota.comando), cmdPremi: normCmd(S.ruota.cmdPremi),
              spicchi: S.ruota.spicchi.map(x => String(x || '').trim() || '—'),
@@ -1253,16 +1290,44 @@ function fermaAscolto(){
   if (player){ player.pause(); player = null; }
   if (playerBtn){ playerBtn.textContent = '▶'; playerBtn.classList.remove('suona'); playerBtn = null; }
 }
-function ascolta(file, btn){
+function ascolta(file, btn, vol = 1){
   const stessoFile = player && player._file === file && !player.paused;
   fermaAscolto();
   if (!file || stessoFile) return;
   player = new Audio(encodeURIComponent(file));
   player._file = file;
-  player.volume = S.volume;
+  player.volume = Math.max(0, Math.min(1, S.volume * (isFinite(vol) ? vol : 1)));
   if (btn){ playerBtn = btn; btn.textContent = '■'; btn.classList.add('suona'); }
   player.onended = fermaAscolto;
   player.play().catch(() => { fermaAscolto(); alert('Non riesco a riprodurre "' + file + '". Se l\'hai appena caricato aspetta 1–2 minuti.'); });
+}
+// 🔊 tasto che apre una barra del volume (0–100%), con la percentuale sotto; il valore si salva subito
+// getFile (facoltativo): il file da far sentire con ▶ alla percentuale scelta
+function bottoneVolume(get, set, getFile){
+  const box = document.createElement('div'); box.className = 'volBox';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'volBtn';
+  const pann = document.createElement('div'); pann.className = 'volPannello'; pann.hidden = true;
+  const r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = 100; r.step = 5;
+  const perc = document.createElement('div'); perc.className = 'volPerc';
+  const riga = document.createElement('div'); riga.className = 'volRiga';
+  const nota = document.createElement('span'); nota.textContent = '100% = volume generale (scheda 🔔 Alert → Aspetto)';
+  const pct = () => { const v = Number(get()); return Math.round((isFinite(v) ? Math.max(0, Math.min(1, v)) : 1) * 100); };
+  const agg = () => {
+    const p = pct();
+    btn.textContent = (p === 0 ? '🔇' : p < 50 ? '🔉' : '🔊') + ' Volume ' + p + '%';
+    perc.textContent = p + '%'; r.value = p;
+  };
+  r.oninput = () => { set(Number(r.value) / 100); agg(); if (player) player.volume = Math.max(0, Math.min(1, S.volume * Number(r.value) / 100)); salva(); };
+  btn.onclick = () => { pann.hidden = !pann.hidden; btn.classList.toggle('aperto', !pann.hidden); };
+  riga.append(nota);
+  if (getFile){
+    const play = bottone('▶', 'sec piccolo', () => ascolta(getFile(), play, Number(r.value) / 100));
+    riga.append(play);
+  }
+  pann.append(r, perc, riga);
+  box.append(btn, pann);
+  agg();
+  return box;
 }
 function bottone(testo, cls, fn){ const b = document.createElement('button'); b.type = 'button'; b.textContent = testo; b.className = cls; b.onclick = fn; return b; }
 function bottonePlay(getFile){ const b = bottone('▶', 'sec piccolo', () => ascolta(getFile(), b)); return b; }
@@ -1287,7 +1352,19 @@ function disegnaRisc(){
     const muto = avvisoMuto(() => r.file, () => r.img);
     const anim = selectAudio(r.img || '', v => { r.img = v; salva(); muto.aggiorna(); }, () => r.nome.trim() || 'nuovo riscattabile', 'anim');
     anim.classList.add('anim');
-    riga.append(anim, muto);
+    const tts = document.createElement('label'); tts.className = 'toggle ttsRisc';
+    const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = !!r.tts;
+    ck.onchange = () => { r.tts = ck.checked; salva(); };
+    tts.append(ck, document.createTextNode(' 🗣️ Leggi ad alta voce il messaggio dello spettatore'));
+    const prova = bottone('▶ Prova', 'sec piccolo', () => {
+      if (!r.nome.trim()){ alert('Prima scrivi il nome del premio'); return; }
+      $('prev').contentWindow.postMessage({ premioTest: { premio: r.nome.trim(), piattaforma: r.piatt === 'kick' ? 'KICK' : 'TWITCH',
+        input: r.tts ? 'Ciao Sofia, questo è un messaggio di prova!' : '' } }, '*');
+      mostraTab('prova');
+    });
+    prova.style.gridColumn = '1 / -1';
+    const vol = bottoneVolume(() => r.vol ?? 1, v => { r.vol = v; }, () => r.file || (VIDEO_RE.test(r.img || '') ? r.img : ''));
+    riga.append(anim, muto, vol, tts, prova);
     box.appendChild(riga);
   });
 }
@@ -1304,7 +1381,7 @@ function avvisoMuto(getSuono, getAnim){
 }
 function aggiungiRisc(piatt){
   // senza suono: se colleghi un video si sente il suo audio; se lasci tutto vuoto parte il suono base dei riscattabili
-  S.riscattabili.push({ nome: '', file: '', img: '', piatt });
+  S.riscattabili.push({ nome: '', file: '', img: '', piatt, vol: 1, tts: false });
   disegnaRisc(); salva();
   const inputs = $('listaRisc').querySelectorAll('input[type=text]'); inputs[inputs.length - 1]?.focus();
 }
@@ -1359,7 +1436,8 @@ function disegnaCmd(){
     const mostraEs = () => { esRisp.textContent = c.r ? 'Esempio: ' + componiRisposta(c.r, 'ViewerDiProva', '', 'TWITCH') : ''; };
     risp.oninput = () => { c.r = risp.value; mostraEs(); salva(); aggChatCmd(); };
     mostraEs();
-    riga.append(testa, lab1, r1, lab2, anim, mutoC, lab3, risp, esRisp, r2);
+    const volC = bottoneVolume(() => c.v ?? 1, v => { c.v = v; }, () => c.file || (VIDEO_RE.test(c.img || '') ? c.img : ''));
+    riga.append(testa, lab1, r1, lab2, anim, mutoC, volC, lab3, risp, esRisp, r2);
     box.appendChild(riga);
   });
 }
@@ -1465,6 +1543,7 @@ function disegnaRuota(){
   r2.append(selectAudio(ru.suonoFine || '', v => { ru.suonoFine = v; salva(); }, 'risultato della ruota'), bottonePlay(() => ru.suonoFine));
   r2.style.gridTemplateColumns = '1fr auto';
   $('ruSuonoGiro').append(r1); $('ruSuonoFine').append(r2);
+  $('ruSuonoFine').append(bottoneVolume(() => S.volumi.ruota ?? 1, v => { S.volumi.ruota = v; }, () => ru.suonoFine || ru.suonoGiro));
   anteprimaRuota();
 }
 let giroAnteprima = 0;
@@ -1540,7 +1619,8 @@ function disegnaFissi(){
     const anim = selectAudio(S.immagini[k], v => { S.immagini[k] = v; salva(); }, NOMI[k], 'anim');
     anim.style.gridColumn = '1 / -1';
     riga2.append(anim);
-    blocco.append(lab, riga, riga2);
+    const vol = bottoneVolume(() => S.volumi[k] ?? 1, v => { S.volumi[k] = v; }, () => S.suoni[k] || (VIDEO_RE.test(S.immagini[k] || '') ? S.immagini[k] : ''));
+    blocco.append(lab, riga, riga2, vol);
     box.appendChild(blocco);
   });
 }
@@ -1685,6 +1765,8 @@ $('ttsMotore').value = S.ttsMotore;
 $('ttsMotore').onchange = e => { S.ttsMotore = e.target.value; salva(); };
 $('ttsNome').checked = S.ttsNome !== false;
 $('ttsNome').onchange = e => { S.ttsNome = e.target.checked; salva(); };
+$('ttsRiscNome').checked = S.ttsRiscNome !== false;
+$('ttsRiscNome').onchange = e => { S.ttsRiscNome = e.target.checked; salva(); };
 $('ttsVel').value = S.ttsVel; $('ttsVelV').textContent = S.ttsVel;
 $('ttsVel').oninput = e => { S.ttsVel = Number(e.target.value); $('ttsVelV').textContent = e.target.value; salva(); };
 $('ttsMax').value = S.ttsMax; $('ttsMaxV').textContent = S.ttsMax;
@@ -1742,17 +1824,20 @@ $('copiaDebug').onclick = () => copia(linkOverlay(true), 'Link diagnostica copia
 // dalle impostazioni dell'overlay (link o impostazioni.json) a quelle della pagina
 function applicaImpostazioni(U, pagina){
   const semplici = ['kickChannelId', 'kickChatroomId', 'kickNome', 'kickChiave', 'durataAlertSecondi', 'volume', 'posizione', 'riscattabiliConRiquadro',
-    'pausaCoda', 'ttsBits', 'ttsMin', 'ttsMotore', 'ttsNome', 'ttsVel', 'ttsMax', 'ttsVietate', 'twLogin', 'comandiRiquadro'];
+    'pausaCoda', 'ttsBits', 'ttsMin', 'ttsMotore', 'ttsNome', 'ttsVel', 'ttsMax', 'ttsVietate', 'twLogin', 'comandiRiquadro', 'ttsRiscNome'];
   semplici.forEach(k => { if (U[k] !== undefined) S[k] = U[k]; });
   if (U.suoni) S.suoni = { ...S.suoni, ...U.suoni };
   if (U.attivi) S.attivi = { ...S.attivi, ...U.attivi };
   if (U.immagini) S.immagini = { ...S.immagini, ...U.immagini };
+  if (U.volumi) S.volumi = { ...PREDEFINITE.volumi, ...U.volumi };
   if (U.riscattabili && typeof U.riscattabili === 'object'){
     const img = U.riscattabiliImg || {};
     const pt = U.riscattabiliPiatt || {};
-    S.riscattabili = Object.entries(U.riscattabili).map(([nome, file]) => ({ nome, file: file || '', img: img[nome] || '', piatt: pt[nome] || 'tutte' }));
+    const vo = U.riscattabiliVol || {}, tt = U.riscattabiliTTS || {};
+    S.riscattabili = Object.entries(U.riscattabili).map(([nome, file]) => ({ nome, file: file || '', img: img[nome] || '', piatt: pt[nome] || 'tutte',
+      vol: vo[nome] ?? 1, tts: !!tt[nome] }));
   }
-  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '' }));
+  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '', v: x.v ?? 1 }));
   if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
   if (U.effetti && typeof U.effetti === 'object') S.effetti = { ...U.effetti };
   if (pagina && pagina.clientId && !S.clientId) S.clientId = pagina.clientId;
