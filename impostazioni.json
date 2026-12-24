@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-24T09:54:42.746Z",
+ "salvato": "2026-12-24T21:11:11.206Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -192,6 +192,13 @@
     "chi": "tutti",
     "cd": 30,
     "r": "https://www.cdkeyit.it/giveaway/ilcontrolloo/capodanno/hgI6r-356220411/"
+   },
+   {
+    "c": "!28cm",
+    "s": "",
+    "a": "28cm-duri.mov",
+    "chi": "tutti",
+    "cd": 30
    }
   ],
   "comandiRiquadro": false,
