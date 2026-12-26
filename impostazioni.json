@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-26T20:38:11.133Z",
+ "salvato": "2026-12-26T20:40:47.528Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -70,7 +70,9 @@
    "Text-to-Speech": true
   },
   "riscattabiliScritta": {
-   "Santa Cuzzi👼🏼": false
+   "Come ti senti?": false,
+   "Santa Cuzzi👼🏼": false,
+   "Evil Cuzzi👹": false
   },
   "volumi": {
    "follow": 1,
