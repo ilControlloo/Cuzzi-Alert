@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-20a';
+const VERSIONE = '2026-12-20c';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -623,7 +623,8 @@ const VERSIONE = '2026-12-20a';
     box.append(el);
     const voce = (async () => { await fine.fine; if (ru.voce) await parla('È uscito: ' + spicchi[scelto], C); })();
     if (ru.chat !== false) scriviInChat(String(ru.msgChat || '🎡 La ruota ha deciso! {utente} ha vinto: {premio}')
-      .replace(/\{utente\}/g, a.nome || 'Qualcuno').replace(/\{premio\}/g, spicchi[scelto]).replace(/\{piattaforma\}/g, a.piattaforma || ''));
+      .replace(/\{utente\}/g, a.nome || 'Qualcuno').replace(/\{premio\}/g, spicchi[scelto]).replace(/\{piattaforma\}/g, a.piattaforma || ''),
+      a.piattaforma, a.id);
     await Promise.all([attendi(Math.max(2, Number(ru.resta) || 6) * 1000), voce]);
     box.classList.add('esce'); await attendi(450);
     if (animEl){ const m = animEl.firstChild; if (m && m.pause) m.pause(); }   // vale anche per i canvas trasparenti
@@ -665,8 +666,7 @@ const VERSIONE = '2026-12-20a';
       const resto = String(testo).trim().slice(String(testo).trim().split(/\s+/)[0].length).trim();
       const frase = componiRisposta(risposta, nome, resto, piattaforma);
       if (ANTEPRIMA) accoda({ id: 'risp-' + id, tipo: 'info', titolo: '💬 Risposta in chat', nome: frase, dettaglio: parola, piattaforma });
-      else if (String(piattaforma).toUpperCase() === 'KICK') log('Comando ' + parola + ' da Kick: nella chat di Kick non posso scrivere, risposta saltata (' + frase + ')');
-      else scriviInChat(frase);
+      else scriviInChat(frase, piattaforma, 'cmd-' + id);
     }
     // senza suono né animazione (ma con la risposta) non serve l'alert a schermo
     if (risposta && !cmd.s && !cmd.a) return;
@@ -784,18 +784,60 @@ const VERSIONE = '2026-12-20a';
   }
 
   // ---------------- TWITCH (EventSub WebSocket) ----------------
-  const twToken = hash.get('tw');
-  let twUser = null;
+  // chiave Twitch: dal server CuzziBot (si rinnova da sola, link "tws=") oppure quella nel link ("tw=", dura ~60 giorni)
+  const SERVER_TW = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/twitch';
+  const twChiave = hash.get('tws') || '';
+  let twToken = hash.get('tw') || '';
+  let twUser = null, twServerOk = false;
+  async function aggiornaTokenServer(){
+    if (!twChiave) return false;
+    try {
+      const r = await fetch(SERVER_TW + '/token', { method: 'POST', headers: { 'x-chiave': twChiave }, cache: 'no-store' });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.access_token){
+        if (!twServerOk || j.access_token !== twToken) log('Twitch: chiave dal server CuzziBot ✔ (si rinnova da sola)');
+        twToken = j.access_token; twServerOk = true;
+        if (twUser) twUser.scopes = j.scopes || twUser.scopes;
+        return true;
+      }
+      if (r.status === 404 && twToken){ if (!aggiornaTokenServer.detto){ aggiornaTokenServer.detto = true; log('Twitch: non collegata al bot, uso la chiave del link'); } return false; }
+      log('Twitch: il server CuzziBot non dà la chiave (' + (j.errore || r.status) + ')' +
+        (j.ricollega ? ': ricollega Twitch dalla pagina delle impostazioni' : '') + (twToken ? ' · uso quella del link' : ''));
+    } catch (e){ log('Twitch: server CuzziBot non raggiungibile (' + e.message + ')' + (twToken ? ' · uso la chiave del link' : '')); }
+    return false;
+  }
+  // con il server: ogni 30 minuti chiedo la chiave (il server la rinnova quando sta per scadere)
+  if (twChiave && !ANTEPRIMA) setInterval(aggiornaTokenServer, 30 * 60 * 1000);
 
-  // scrive un messaggio nella chat Twitch con l'account collegato (serve il permesso user:write:chat)
-  async function scriviInChat(testo){
+  // scrive un messaggio nella chat della piattaforma da cui è arrivato il comando.
+  // Con il server CuzziBot (tws= nel link) lo scrive il server: Twitch e Kick, e lo stesso id una volta sola
+  // anche se l'overlay è aperto sia in Moblin sia in OBS. Senza server: solo Twitch, con la chiave del link.
+  const SERVER_KICK = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/kick';
+  async function scriviInChat(testo, piattaforma = 'TWITCH', id = ''){
     if (ANTEPRIMA) { log('Chat (anteprima, non inviato):', testo); return; }
+    const kick = String(piattaforma || '').toUpperCase() === 'KICK';
+    const dove = kick ? 'Chat Kick' : 'Chat';
+    if (twChiave){
+      try {
+        const r = await fetch((kick ? SERVER_KICK : SERVER_TW) + '/chat', { method: 'POST',
+          headers: { 'x-chiave': twChiave, 'Content-Type': 'application/json' }, body: JSON.stringify({ testo: String(testo), id: String(id || '') }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok){ log(j.doppione ? dove + ': già scritto da un\'altra copia dell\'overlay (OBS/Moblin) ✔' : dove + ': scritto ✔ ' + testo); return; }
+        log(dove + ': il server non l\'ha scritto (' + (j.errore || r.status) + ')' + (j.ricollega ? ' · collega ' + (kick ? 'Kick' : 'Twitch') + ' al bot dalla pagina' : ''));
+        if (kick || r.status !== 404) return;   // Twitch non collegata al server: provo con la chiave del link
+      } catch (e){
+        log(dove + ': server CuzziBot non raggiungibile (' + e.message + ')');
+        if (kick) return;
+      }
+    } else if (kick){ log('Chat Kick: per scrivere su Kick serve il collegamento al bot (pagina → Collegamenti → Kick) · messaggio: ' + testo); return; }
     if (!twToken || !twUser){ log('Chat: Twitch non collegata, non posso scrivere:', testo); return; }
     if (!(twUser.scopes || []).includes('user:write:chat')){ log('Chat: manca il permesso per scrivere (ricollega Twitch dalla pagina) · messaggio: ' + testo); return; }
     try {
-      const r = await fetch('https://api.twitch.tv/helix/chat/messages', { method: 'POST',
+      const invia = () => fetch('https://api.twitch.tv/helix/chat/messages', { method: 'POST',
         headers: { 'Authorization': 'Bearer ' + twToken, 'Client-Id': twUser.clientId, 'Content-Type': 'application/json' },
         body: JSON.stringify({ broadcaster_id: twUser.id, sender_id: twUser.id, message: String(testo).slice(0, 480) }) });
+      let r = await invia();
+      if (r.status === 401 && twChiave && await aggiornaTokenServer()) r = await invia();
       const j = await r.json().catch(() => ({}));
       const ok = r.ok && j.data && j.data[0] && j.data[0].is_sent !== false;
       log(ok ? 'Chat: scritto ✔ ' + testo : 'Chat: non inviato (' + (j.message || (j.data && j.data[0] && j.data[0].drop_reason && j.data[0].drop_reason.message) || r.status) + ')');
@@ -803,14 +845,22 @@ const VERSIONE = '2026-12-20a';
   }
 
   async function twitchStart(){
-    if (!twToken){ log('Twitch: non collegata (fai il login dalla pagina delle impostazioni)'); return; }
+    if (twChiave) await aggiornaTokenServer();
+    if (!twToken){ log('Twitch: non collegata (fai il login dalla pagina delle impostazioni)'); if (twChiave) setTimeout(twitchStart, 60000); return; }
     try {
-      const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + twToken } });
-      if (!r.ok){ log('Twitch: token scaduto o non valido. Rifai il login e aggiorna il link.'); return; }
+      let r = await fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + twToken } });
+      // chiave scaduta ma c'è il server: ne chiedo una nuova e riprovo
+      if (!r.ok && twChiave && await aggiornaTokenServer()) r = await fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + twToken } });
+      if (!r.ok){
+        log(twChiave ? 'Twitch: chiave non valida. Ricollega Twitch dalla pagina (il link resta lo stesso). Riprovo tra 1 minuto.'
+                     : 'Twitch: token scaduto o non valido. Rifai il login e aggiorna il link.');
+        if (twChiave) setTimeout(twitchStart, 60000);
+        return;
+      }
       const v = await r.json();
       twUser = { id: v.user_id, login: v.login, clientId: v.client_id, scopes: v.scopes || [] };
       avviaChatTwitch(C.twLogin || v.login);
-      log('Twitch: connessa come', v.login, '– scade tra', Math.round(v.expires_in / 86400), 'giorni');
+      log('Twitch: connessa come', v.login, twServerOk ? '– chiave permanente dal server 🔒' : '– scade tra ' + Math.round(v.expires_in / 86400) + ' giorni');
       twitchConnect('wss://eventsub.wss.twitch.tv/ws?keepalive_timeout_seconds=30', false);
     } catch (e){ log('Twitch: errore validazione', e.message); setTimeout(twitchStart, 15000); }
   }

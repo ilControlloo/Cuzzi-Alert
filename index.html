@@ -45,6 +45,11 @@
   .volPannello .volRiga{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
   .volPannello .volRiga span{font-size:.8rem;opacity:.75}
   .ttsRisc{grid-column:1/-1;margin:6px 0 0;font-size:.92rem}
+  /* server CuzziBot */
+  .serverBox{margin:10px 0;padding:10px 12px;border:1px dashed var(--ametista);border-radius:12px;background:#170d26}
+  .serverBox h3{margin:0 0 4px;font-size:1rem}
+  .serverBox .consigliato{font-size:.7rem;background:var(--ametista);color:#fff;border-radius:999px;padding:.15em .6em;vertical-align:middle}
+  .serverBox ol{padding-left:1.3em;margin:.4em 0}
   .schede{max-width:720px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:6px 12px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .schede::-webkit-scrollbar{display:none}
   .schede button{flex:0 0 auto;margin:0;padding:.5em .85em;background:#2d1b47;border:1px solid var(--bordo);color:#efe6ff;
@@ -176,7 +181,7 @@
       <ol class="aiuto" style="padding-left:1.3em">
         <li>Premi <b>📲 Copia codice per l'app</b> qui sotto (porta nell'app i collegamenti a GitHub e Twitch).</li>
         <li>In Safari tocca <b>Condividi</b> (il quadrato con la freccia in su) → <b>Aggiungi alla schermata Home</b> → <b>Aggiungi</b>.</li>
-        <li>Apri <b>Alert Cuzzi</b> dalla Home: ti chiede il codice, tocca <b>Incolla</b> e poi <b>Collega l'app</b>.</li>
+        <li>Apri <b>CuzziBot</b> dalla Home: ti chiede il codice, tocca <b>Incolla</b> e poi <b>Collega l'app</b>.</li>
       </ol>
       <button type="button" id="copiaCodiceApp">📲 Copia codice per l'app</button>
       <p class="aiuto" style="margin-top:.6em">🔒 Il codice contiene le chiavi di GitHub e Twitch: incollalo solo nell'app, non mandarlo a nessuno
@@ -234,6 +239,23 @@
     <h2>🟣 Twitch <span class="statoChip" id="chipTwitch"></span></h2>
     <div id="twStato" class="vuoto">Non collegata.</div>
     <button id="esci" class="sec piccolo" style="display:none">Scollega Twitch</button>
+    <!-- collegamento permanente tramite il server CuzziBot -->
+    <div id="twServerBox" class="serverBox">
+      <div id="twServerAttivo" class="ok" style="display:none">🔒 <b>Collegamento permanente attivo</b>: la chiave si rinnova da sola, non scade più.</div>
+      <div id="twServerSetup">
+        <h3>🔒 Collegamento permanente <span class="consigliato">consigliato</span></h3>
+        <p class="aiuto">Con il server di CuzziBot la chiave Twitch si rinnova da sola: niente più ricollegamenti ogni 2 mesi
+          e il link di Moblin non cambia più. Si fa una volta sola:</p>
+        <ol class="aiuto">
+          <li>Su <a href="https://dev.twitch.tv/console/apps" target="_blank">dev.twitch.tv → Console → Applicazioni</a> apri l'app (quella del Client ID)
+            e in <b>OAuth Redirect URLs</b> aggiungi questo indirizzo, poi premi <b>Salva</b>:<br>
+            <code id="twServerRedirect"></code> <button class="sec piccolo" id="copiaRedirectServer" type="button">Copia</button></li>
+          <li>Client Secret dell'app sul server: <b id="twServerSecret">controllo…</b></li>
+          <li>Premi qui sotto, accedi con l'account di Sofia e premi <b>Autorizza</b>.</li>
+        </ol>
+        <button id="collegaTwServer" type="button">🔒 Collega Twitch per sempre</button>
+      </div>
+    </div>
     <div id="passiTwitch">
       <label for="clientId">Client ID della tua app Twitch</label>
       <input id="clientId" type="text" placeholder="Incolla qui il Client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -287,6 +309,46 @@
     </details>
     <button class="sec piccolo" id="kickCambia" type="button" style="display:none">Cambia canale</button>
     <button class="sec piccolo" id="kickEsci" type="button" style="display:none">Scollega Kick</button>
+    <!-- Kick collegato al server CuzziBot: serve per SCRIVERE nella chat di Kick -->
+    <div id="kickServerBox" class="serverBox">
+      <div id="kickServerAttivo" style="display:none">
+        <div class="ok">🔒 <b>Bot collegato a Kick</b><span id="kickServerChi"></span>: risponde ai comandi e scrive il vincitore della ruota anche nella chat di Kick.</div>
+        <button class="sec piccolo" id="kickServerEsci" type="button">Scollega Kick dal bot</button>
+      </div>
+      <div id="kickServerSetup">
+        <h3>💬 Fai scrivere il bot nella chat di Kick</h3>
+        <p class="aiuto">Gli alert di Kick funzionano già. Questo serve solo perché il bot possa <b>rispondere</b> nella chat di Kick
+          (comandi come !batteria, vincitore della ruota). Si fa una volta sola:</p>
+        <ol class="aiuto">
+          <li>Su Kick, con l'account di Sofia: <a href="https://kick.com/settings/developer" target="_blank">Impostazioni → Developer</a>
+            (Kick chiede di attivare prima la verifica in due passaggi) → <b>Crea app</b>.</li>
+          <li>Come <b>Redirect URL</b> metti questo indirizzo:<br>
+            <code id="kickServerRedirect"></code> <button class="sec piccolo" id="copiaRedirectKick" type="button">Copia</button><br>
+            e attiva i permessi <b>Read user information</b>, <b>Read channel information</b> e <b>Write to chat</b>.</li>
+          <li>Incolla qui il <b>Client ID</b> dell'app:
+            <input id="kickClientId" type="text" placeholder="Client ID dell'app Kick" autocomplete="off" autocapitalize="off" spellcheck="false"></li>
+          <li>Client Secret dell'app sul server: <b id="kickServerSecret">controllo…</b></li>
+          <li>Premi qui sotto, accedi con l'account Kick di Sofia e premi <b>Autorizza</b>.</li>
+        </ol>
+        <button id="collegaKickServer" type="button">💬 Collega Kick al bot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OBS -->
+  <div class="card" data-tab="collegamenti" id="cardObs">
+    <h2>🖥️ Usarlo anche in OBS</h2>
+    <p class="aiuto">Il link è lo stesso di Moblin e funziona uguale: alert, riscattabili, comandi, ruota, voce e volumi.</p>
+    <ol class="aiuto" style="padding-left:1.3em">
+      <li>Premi <b>📋 Copia link per OBS</b> qui sotto.</li>
+      <li>In OBS: <b>+</b> nelle Fonti → <b>Browser</b> → incolla il link nel campo <b>URL</b>.</li>
+      <li>Larghezza e altezza come la tua scena (es. <b>1920 × 1080</b>, oppure <b>1080 × 1920</b> se in verticale).</li>
+      <li>Spunta <b>Controlla l'audio tramite OBS</b>, così suoni e voce vanno in live. Lascia spente
+        “Spegni la fonte quando non è visibile” e “Aggiorna il browser quando la scena diventa attiva”.</li>
+    </ol>
+    <p class="aiuto">Puoi tenere aperti insieme Moblin e OBS: con il bot collegato (🔒) ogni messaggio in chat esce <b>una volta sola</b>.
+      Il link contiene la chiave del bot: non mostrarlo in live e non mandarlo a nessuno.</p>
+    <button id="copiaLinkObs" type="button">📋 Copia link per OBS</button>
   </div>
 
   <!-- IMPORTA -->
@@ -541,7 +603,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-20a';
+const VERSIONE = '2026-12-20c';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -590,6 +652,13 @@ if (!Array.isArray(S.ruota.animSpicchi)) S.ruota.animSpicchi = [];
 
 let audioFiles = [];
 let token = mem.get('twToken');
+// server CuzziBot: tiene la chiave di rinnovo di Twitch e dà sempre una chiave valida (vedi server/twitch)
+const SERVER_TW = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/twitch';
+let twChiave = mem.get('twChiave') || '';   // codice segreto per parlare col server (va nel link di Moblin come tws=)
+let twServerOk = false;
+let twSuServer = mem.get('twSuServer') === '1';   // Twitch è stata collegata al bot (la chiave può servire anche solo per Kick)
+const SERVER_KICK = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/kick';
+let kickServer = null;   // {login} se Kick è collegato al bot
 let twInfo = null;
 let ultimoLinkCopiato = mem.get('ultimoLink');
 
@@ -638,7 +707,8 @@ function perOverlay(){
 }
 function linkOverlay(debug){
   let h = 'c=' + b64url(perOverlay());
-  if (token) h += '&tw=' + token;
+  if (twChiave) h += '&tws=' + twChiave;
+  if (token && !twServerOk) h += '&tw=' + token;   // senza Twitch sul server serve ancora la chiave nel link
   if (debug) h += '&debug=1';
   // ?v= cambia a ogni versione: Moblin non può usare una copia vecchia dell'overlay
   return redirect + 'overlay.html?v=' + encodeURIComponent(VERSIONE) + '#' + h;
@@ -663,9 +733,14 @@ function aggiornaMessaggio(){
   $('salvaSito').style.display = usaSito ? '' : 'none';
   $('copiaLink').className = usaSito ? 'sec' : '';
   $('copiaLink').textContent = usaSito ? '📋 Link' : '📋 Copia link';
-  if (!token && !S.kickChannelId){ msg.textContent = 'Collega Twitch o Kick nella scheda 🔗 Collegamenti.'; return; }
+  if (!token && !twChiave && !S.kickChannelId){ msg.textContent = 'Collega Twitch o Kick nella scheda 🔗 Collegamenti.'; return; }
+  // collegamento permanente: il link va ricopiato solo se dentro non c'è questa chiave del server
+  const twsLink = (ultimoLinkCopiato || '').match(/[#&]tws=([^&]+)/);
+  if (ultimoLinkCopiato && twChiave && (!twsLink || twsLink[1] !== twChiave)){
+    msg.innerHTML = '<span class="avviso">🔒 Bot collegato: premi “📋 Link” e aggiornalo in Moblin e OBS (è l\'ultima volta).</span>'; return;
+  }
   // la chiave Twitch nel link è cambiata (ricollegata): solo in questo caso va ricopiato il link
-  if (ultimoLinkCopiato && token && (!twLink || twLink[1] !== token)){
+  if (!twServerOk && ultimoLinkCopiato && token && (!twLink || twLink[1] !== token)){
     msg.innerHTML = '<span class="avviso">🔑 Twitch ricollegata: premi “📋 Link” e aggiornalo in Moblin (solo questa volta).</span>'; return;
   }
   if (!usaSito){
@@ -694,9 +769,37 @@ $('collegaTwitch').onclick = () => {
   location.href = u + '&state=' + stato;
 };
 // al ritorno da Twitch: #access_token=… nell'indirizzo
+let twAvvisoServer = '', kickAvvisoServer = '';
 (function ritornoDaTwitch(){
   const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
   const pulisci = () => history.replaceState(null, '', location.pathname);
+  if (h.get('kickserver')){
+    if (h.get('kickserver') === 'ok'){
+      mem.set('tab', 'collegamenti');
+      kickAvvisoServer = '✔ Bot collegato a Kick' + (h.get('login') ? ' come ' + h.get('login') : '') + '! Ora risponde anche nella chat di Kick.';
+    } else {
+      const d = h.get('msg') || 'errore sconosciuto';
+      setTimeout(() => alert('Collegamento del bot a Kick non riuscito: ' + d +
+        (/redirect/i.test(d) ? '\n\nControlla di aver messo ' + SERVER_KICK + '/callback come Redirect URL dell\'app Kick.' : '')), 300);
+    }
+    pulisci();
+    return;
+  }
+  if (h.get('twserver')){
+    if (h.get('twserver') === 'ok'){
+      twChiave = mem.get('twChiaveNuova') || twChiave;
+      if (twChiave) mem.set('twChiave', twChiave);
+      twSuServer = true; mem.set('twSuServer', '1');
+      mem.del('twChiaveNuova'); mem.set('tab', 'collegamenti');
+      twAvvisoServer = '✔ Twitch collegata per sempre' + (h.get('login') ? ' come ' + h.get('login') : '') + '!\n\nOra premi “📋 Link” e mettilo in Moblin: è l\'ultima volta, da adesso il link non cambia più.';
+    } else {
+      const d = h.get('msg') || 'errore sconosciuto';
+      setTimeout(() => alert('Collegamento permanente non riuscito: ' + d +
+        (/redirect/i.test(d) ? '\n\nControlla di aver aggiunto ' + SERVER_TW + '/callback nelle OAuth Redirect URLs dell\'app e di aver premuto Salva.' : '')), 300);
+    }
+    pulisci();
+    return;
+  }
   if (h.get('access_token')){
     const atteso = mem.get('twStato');
     if (atteso && h.get('state') && h.get('state') !== atteso){ pulisci(); setTimeout(() => alert('Il ritorno da Twitch non è valido: riprova a premere “Collega Twitch”.'), 300); return; }
@@ -734,19 +837,134 @@ $('incollaRitorno').addEventListener('input', e => {
     alert('Twitch ha dato un errore: ' + d + (/redirect/i.test(d) ? '\n\nControlla di aver aggiunto http://localhost nelle OAuth Redirect URLs e di aver premuto Salva.' : ''));
   }
 });
-$('esci').onclick = () => { token = null; twInfo = null; mem.del('twToken'); controllaTwitch(); salva(); };
+$('esci').onclick = async () => {
+  if (twSuServer){
+    if (!confirm('Scollegare Twitch? Il collegamento permanente viene cancellato dal server e gli alert di Twitch in Moblin si fermano finché non ricolleghi.')) return;
+    await fetch(SERVER_TW + '/scollega', { method: 'POST', headers: { 'x-chiave': twChiave } }).catch(() => null);
+    twServerOk = false; twSuServer = false; mem.del('twSuServer');   // la chiave del bot resta (serve a Kick)
+  }
+  token = null; twInfo = null; mem.del('twToken'); controllaTwitch(); salva();
+};
+async function sha256hex(t){
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function chiaveCasuale(){ const a = new Uint8Array(32); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); }
+// chiede al server una chiave Twitch valida (la rinnova lui se serve)
+async function tokenDalServer(){
+  if (!twChiave || !twSuServer) return null;
+  try {
+    const r = await fetch(SERVER_TW + '/token', { method: 'POST', headers: { 'x-chiave': twChiave }, cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.access_token){ token = j.access_token; mem.set('twToken', token); twServerOk = true; return j; }
+    twServerOk = false;
+    return { errore: j.errore || ('errore ' + r.status), ricollega: !!j.ricollega };
+  } catch (e){ twServerOk = false; return { errore: 'server non raggiungibile' }; }
+}
+$('twServerRedirect').textContent = SERVER_TW + '/callback';
+$('copiaRedirectServer').onclick = () => copia(SERVER_TW + '/callback', 'Copiato ✔ Incollalo su dev.twitch.tv in OAuth Redirect URLs e premi Salva.');
+$('collegaTwServer').onclick = async () => {
+  const id = (S.clientId || $('clientId').value || '').replace(/[\s"“”']/g, '');
+  if (!id){ alert('Prima incolla il Client ID della app Twitch (qui sotto).'); $('passiTwitch').style.display = ''; $('clientId').focus(); return; }
+  S.clientId = id; salva();
+  // stessa chiave di prima se c'è: così il link di Moblin resta uguale anche ricollegando
+  const k = twChiave || mem.get('twChiaveNuova') || chiaveCasuale();
+  mem.set('twChiaveNuova', k);
+  const st = b64url({ h: await sha256hex(k), c: id, r: location.origin + location.pathname });
+  const u = new URL('https://id.twitch.tv/oauth2/authorize');
+  u.searchParams.set('response_type', 'code');
+  u.searchParams.set('client_id', id);
+  u.searchParams.set('redirect_uri', SERVER_TW + '/callback');
+  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat');
+  u.searchParams.set('force_verify', 'true');
+  u.searchParams.set('state', st);
+  location.href = u.toString();
+};
+async function mostraServer(){
+  $('twServerAttivo').style.display = twChiave && twServerOk ? '' : 'none';
+  $('twServerSetup').style.display = twChiave && twServerOk ? 'none' : '';
+  if (twChiave && twServerOk) return;
+  try {
+    const j = await (await fetch(SERVER_TW, { cache: 'no-store' })).json();
+    $('twServerSecret').textContent = j.secret_configurato ? '✔ inserito' : '✖ manca: va inserito da Andrea su Supabase';
+    $('twServerSecret').style.color = j.secret_configurato ? '#9be9a8' : '#ffb4b4';
+  } catch { $('twServerSecret').textContent = 'server non raggiungibile'; }
+}
+// ---------- KICK SUL SERVER (per scrivere nella chat di Kick) ----------
+$('kickServerRedirect').textContent = SERVER_KICK + '/callback';
+$('copiaRedirectKick').onclick = () => copia(SERVER_KICK + '/callback', 'Copiato ✔ Incollalo come Redirect URL nell\'app Kick.');
+$('kickClientId').value = mem.get('kickClientId') || '';
+$('kickClientId').oninput = e => mem.set('kickClientId', e.target.value.replace(/[\s"“”']/g, ''));
+async function controllaKickServer(){
+  kickServer = null;
+  if (twChiave){
+    try {
+      const r = await fetch(SERVER_KICK + '/token', { method: 'POST', headers: { 'x-chiave': twChiave }, cache: 'no-store' });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) kickServer = { login: j.login || '' };
+    } catch {}
+  }
+  $('kickServerAttivo').style.display = kickServer ? '' : 'none';
+  $('kickServerSetup').style.display = kickServer ? 'none' : '';
+  $('kickServerChi').textContent = kickServer && kickServer.login ? ' come ' + kickServer.login : '';
+  if (!kickServer){
+    try {
+      const j = await (await fetch(SERVER_KICK, { cache: 'no-store' })).json();
+      $('kickServerSecret').textContent = j.secret_configurato ? '✔ inserito' : '✖ manca: va inserito da Andrea su Supabase';
+      $('kickServerSecret').style.color = j.secret_configurato ? '#9be9a8' : '#ffb4b4';
+    } catch { $('kickServerSecret').textContent = 'server non raggiungibile'; }
+  }
+  if (kickAvvisoServer){ const a = kickAvvisoServer; kickAvvisoServer = ''; setTimeout(() => alert(a + (aggiornaLinkServe() ? '\n\nPremi “📋 Link” e aggiornalo in Moblin/OBS: è l\'ultima volta.' : '')), 300); }
+}
+// il link di Moblin/OBS va ricopiato solo se dentro non c'è la chiave del bot
+function aggiornaLinkServe(){ const m = (ultimoLinkCopiato || '').match(/[#&]tws=([^&]+)/); return !!ultimoLinkCopiato && (!m || m[1] !== twChiave); }
+$('collegaKickServer').onclick = async () => {
+  const id = ($('kickClientId').value || '').replace(/[\s"“”']/g, '');
+  if (!id){ alert('Prima incolla il Client ID dell\'app Kick (punto 3).'); $('kickClientId').focus(); return; }
+  mem.set('kickClientId', id);
+  // la chiave del bot è una sola per Twitch e Kick: se non c'è ancora la creo adesso
+  if (!twChiave){ twChiave = chiaveCasuale(); mem.set('twChiave', twChiave); }
+  try {
+    const r = await fetch(SERVER_KICK + '/inizio', { method: 'POST', headers: { 'x-chiave': twChiave, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: id, ritorno: location.origin + location.pathname }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url){ alert('Non riesco a iniziare il collegamento: ' + (j.errore || 'errore ' + r.status)); return; }
+    location.href = j.url;
+  } catch { alert('Server CuzziBot non raggiungibile: riprova tra poco.'); }
+};
+$('kickServerEsci').onclick = async () => {
+  if (!confirm('Scollegare Kick dal bot? Gli alert di Kick continuano a funzionare, ma il bot non scriverà più nella chat di Kick.')) return;
+  await fetch(SERVER_KICK + '/scollega', { method: 'POST', headers: { 'x-chiave': twChiave } }).catch(() => null);
+  controllaKickServer();
+};
+$('copiaLinkObs').onclick = () => {
+  if (!token && !twChiave && !S.kickChannelId){ alert('Prima collega Twitch o Kick qui sopra.'); return; }
+  copia(linkOverlay(false), 'Link per OBS copiato ✔\nIn OBS: Fonti → + → Browser → incollalo nel campo URL.\nNon mostrarlo in live: contiene la chiave del bot.');
+};
+
+async function avviaTwitch(){
+  if (twChiave && twSuServer){
+    const j = await tokenDalServer();
+    if (j && j.errore && j.ricollega){
+      setTimeout(() => alert('Il collegamento permanente di Twitch va rifatto (' + j.errore + ').\nPremi “🔒 Collega Twitch per sempre”: il link di Moblin resta lo stesso.'), 400);
+    }
+  }
+  await controllaTwitch();
+  if (twAvvisoServer){ const a = twAvvisoServer; twAvvisoServer = ''; setTimeout(() => alert(a), 300); }
+  controllaKickServer();
+}
 
 async function controllaTwitch(){
   const st = $('twStato');
-  if (!token){ st.className='vuoto'; st.textContent='Non collegata.'; $('esci').style.display='none'; $('passiTwitch').style.display=''; twInfo = null; aggiornaRiepilogo(); return; }
+  if (!token){ st.className='vuoto'; st.textContent='Non collegata.'; $('esci').style.display='none'; $('passiTwitch').style.display=''; twInfo = null; mostraServer(); aggiornaRiepilogo(); return; }
   const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers:{ Authorization:'OAuth ' + token } }).catch(() => null);
   if (r && r.ok){
     twInfo = await r.json();
     if (twInfo.login && S.twLogin !== twInfo.login){ S.twLogin = twInfo.login; if ($('twLogin')) $('twLogin').value = twInfo.login; }
-    const giorni = Math.round(twInfo.expires_in/86400);
+    const giorni = twServerOk ? 999 : Math.round(twInfo.expires_in/86400);
     st.className = giorni <= 7 ? 'ko' : 'ok';
     const puoScrivere = (twInfo.scopes || []).includes('user:write:chat');
-    st.innerHTML = `✔ Collegata come <b>${twInfo.login}</b> · scade tra circa ${giorni} giorni` +
+    st.innerHTML = `✔ Collegata come <b>${twInfo.login}</b> · ` + (twServerOk ? '🔒 permanente (si rinnova da sola)' : `scade tra circa ${giorni} giorni`) +
       (puoScrivere ? '' : `<br><span class="avviso" style="display:inline-block;margin-top:6px">✍️ Per far scrivere alla ruota il vincitore in chat serve un permesso in più:
         premi <b>Scollega Twitch</b> e poi <b>Collega Twitch</b> di nuovo (poi “📋 Link” in Moblin, una volta).</span>`) +
       (giorni <= 7 ? '<br>⚠️ Sta per scadere: premi Scollega, rifai i passaggi e copia di nuovo il link in Moblin.' : '');
@@ -755,9 +973,16 @@ async function controllaTwitch(){
     // problema di rete: NON cancellare la chiave, potrebbe essere ancora buona
     st.className='ko'; st.textContent='Non riesco a verificare Twitch adesso (connessione?). Ricarica la pagina tra poco.';
     $('esci').style.display=''; $('passiTwitch').style.display='none';
+  } else if (twSuServer && !controllaTwitch.riprovato && (await tokenDalServer())?.access_token){
+    controllaTwitch.riprovato = true; return controllaTwitch();
   } else {
-    token = null; twInfo = null; mem.del('twToken'); st.className='ko'; st.textContent='Collegamento scaduto: premi di nuovo “Collega Twitch”.'; $('passiTwitch').style.display='';
+    token = null; twInfo = null; mem.del('twToken'); st.className='ko';
+    st.textContent = twSuServer ? 'Il collegamento permanente va rifatto: premi “🔒 Collega Twitch per sempre” (il link di Moblin resta lo stesso).'
+                              : 'Collegamento scaduto: premi di nuovo “Collega Twitch”.';
+    $('passiTwitch').style.display='';
   }
+  controllaTwitch.riprovato = false;
+  mostraServer();
   aggiornaRiepilogo(); aggChatRuota(); aggChatCmd();
   salva();
 }
@@ -1811,7 +2036,7 @@ function copia(testo, conferma){
   }
 }
 $('copiaLink').onclick = () => {
-  if (!token && !S.kickChannelId){ alert('Prima collega Twitch o Kick nella scheda 🔗 Collegamenti.'); return; }
+  if (!token && !twChiave && !S.kickChannelId){ alert('Prima collega Twitch o Kick nella scheda 🔗 Collegamenti.'); return; }
   const l = linkOverlay(false); ultimoLinkCopiato = l; mem.set('ultimoLink', l);
   copia(l, 'Link copiato ✔ Incollalo in Moblin (widget Browser).' +
     (collegato() ? '\n\nDa ora in poi basta premere “💾 Salva”: Moblin si aggiorna da solo, il link non va più cambiato (solo se ricolleghi Twitch).' : '') +
@@ -2147,7 +2372,7 @@ function aggiornaRiepilogo(){
 // Nell'iPhone l'app della schermata Home ha una memoria tutta sua (separata da Safari):
 // il "codice per l'app" ci porta le chiavi e il link già messo in Moblin.
 function codiceApp(){
-  const d = { v: 1, gh: ghToken || '', repo: ghRepo || '', tw: token || '', cid: S.clientId || '', link: ultimoLinkCopiato || '' };
+  const d = { v: 1, gh: ghToken || '', repo: ghRepo || '', tw: token || '', twk: twChiave || '', tws: twSuServer ? 1 : 0, cid: S.clientId || '', link: ultimoLinkCopiato || '' };
   return PREFISSO_APP + btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function leggiCodiceApp(testo){
@@ -2163,6 +2388,8 @@ function usaCodiceApp(testo){
   if (d.gh) mem.set('ghToken', d.gh);
   if (d.repo) mem.set('ghRepo', d.repo);
   if (d.tw) mem.set('twToken', d.tw);
+  if (d.twk) mem.set('twChiave', d.twk);
+  if (d.tws) mem.set('twSuServer', '1');
   if (d.link) mem.set('ultimoLink', d.link);
   if (d.cid){ S.clientId = d.cid; mem.set('impostazioni', JSON.stringify(S)); }
   alert('App collegata ✔' + (d.gh ? '\n• GitHub' : '') + (d.tw ? '\n• Twitch (stessa chiave: il link in Moblin non cambia)' : '') +
@@ -2179,7 +2406,7 @@ function mostraApp(){
 }
 $('copiaCodiceApp').onclick = () => {
   if (!ghToken && !token){ alert('Prima collega GitHub e Twitch qui in Safari: il codice serve a portarli nell\'app.'); return; }
-  copia(codiceApp(), 'Codice copiato ✔\n\nOra in Safari: Condividi → Aggiungi alla schermata Home → Aggiungi.\nPoi apri “Alert Cuzzi” dalla Home e incolla il codice.');
+  copia(codiceApp(), 'Codice copiato ✔\n\nOra in Safari: Condividi → Aggiungi alla schermata Home → Aggiungi.\nPoi apri “CuzziBot” dalla Home e incolla il codice.');
 };
 $('incollaCodiceApp').onclick = async () => {
   try { $('codiceApp').value = await navigator.clipboard.readText(); }
@@ -2194,7 +2421,7 @@ mostraTab(inApp && !ghToken ? 'collegamenti' : (mem.get('tab') || 'collegamenti'
 if (dispositivoNuovo) recuperaDalSito(true).then(ok => { if (ok) location.reload(); });
 aggiornaKick();
 avviaGitHub();
-controllaTwitch();
+avviaTwitch();
 controllaAggiornamenti();
 setInterval(controllaAggiornamenti, 2 * 60 * 1000);
 </script>
