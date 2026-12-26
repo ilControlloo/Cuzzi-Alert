@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-26a';
+const VERSIONE = '2026-12-26b';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -462,7 +462,10 @@ const VERSIONE = '2026-12-26a';
     // la voce parte quando il suono è finito
     const suonoEVoce = (async () => { await audio.fine; if (frase) await parla(frase, C); })();
 
-    const mostra = !(a.tipo === 'premio' && C.riscattabiliConRiquadro === false) && !(a.tipo === 'comando' && !C.comandiRiquadro);
+    // la scritta "… ha riscattato …": scelta per singolo riscattabile, altrimenti quella generale
+    const scrittaPremio = a.tipo === 'premio' ? perPremio(perPiattaforma(C.riscattabiliScritta, a.piattaforma), a.premio) : undefined;
+    const mostra = !(a.tipo === 'premio' && (scrittaPremio !== undefined ? scrittaPremio === false : C.riscattabiliConRiquadro === false))
+      && !(a.tipo === 'comando' && !C.comandiRiquadro);
     if (mostra){
       const el = document.createElement('div');
       el.className = 'alert';

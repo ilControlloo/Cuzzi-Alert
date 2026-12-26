@@ -415,7 +415,8 @@
         Per controllare: metti il 🔍 Link diagnostica in Moblin e riscatta il premio su Kick, comparirà
         <code>Riscattabile “…”: trovato</code> oppure <code>NON trovato</code> con il nome esatto ricevuto da Kick.</p>
     </details>
-    <label class="toggle" style="margin-top:12px"><input type="checkbox" id="riquadroRisc"> Mostra anche il riquadro a schermo (se spento, suona soltanto)</label>
+    <label class="toggle" style="margin-top:12px"><input type="checkbox" id="riquadroRisc"> Di base mostra la scritta “… ha riscattato …” a schermo (se spento, solo suono e animazione)</label>
+    <p class="aiuto">Ogni riscattabile ha anche la sua spunta <b>📝 Scritta</b>: vale quella, così puoi toglierla solo dove c'è già un'animazione (es. Santa Cuzzi).</p>
   </div>
 
   <!-- COMANDI CHAT -->
@@ -664,7 +665,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-26a';
+const VERSIONE = '2026-12-26b';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -741,17 +742,18 @@ function perOverlay(){
   const risc = {};
   const riscImg = {};
   const riscPiatt = {};
-  const riscVol = {}, riscTTS = {};
+  const riscVol = {}, riscTTS = {}, riscScritta = {};
   S.riscattabili.forEach(r => { if (r.nome.trim()){ risc[r.nome.trim()] = r.file; if (r.img) riscImg[r.nome.trim()] = r.img;
     if (r.piatt && r.piatt !== 'tutte') riscPiatt[r.nome.trim()] = r.piatt;
     if (r.vol !== undefined && Number(r.vol) !== 1) riscVol[r.nome.trim()] = Number(r.vol);
-    if (r.tts) riscTTS[r.nome.trim()] = true; } });
+    if (r.tts) riscTTS[r.nome.trim()] = true;
+    if (r.scritta !== undefined) riscScritta[r.nome.trim()] = !!r.scritta; } });
   return {
     kickChannelId: Number(S.kickChannelId) || 0, kickChatroomId: Number(S.kickChatroomId) || 0,
     durataAlertSecondi: S.durataAlertSecondi, volume: S.volume, posizione: S.posizione,
     riscattabiliConRiquadro: S.riscattabiliConRiquadro, suoni: S.suoni, attivi: S.attivi, riscattabili: risc,
     pausaCoda: S.pausaCoda, immagini: S.immagini, riscattabiliImg: riscImg, riscattabiliPiatt: riscPiatt,
-    riscattabiliVol: riscVol, riscattabiliTTS: riscTTS, volumi: S.volumi, ttsRiscNome: S.ttsRiscNome !== false,
+    riscattabiliVol: riscVol, riscattabiliTTS: riscTTS, riscattabiliScritta: riscScritta, volumi: S.volumi, ttsRiscNome: S.ttsRiscNome !== false,
     effetti: Object.fromEntries(Object.entries(S.effetti).filter(([f, e]) => e && (e.modo === 'verde' || e.modo === 'doppio'))),
     twLogin: (S.twLogin || '').trim().toLowerCase(),
     kickChiave: (S.kickChiave || '').trim(),
@@ -1653,7 +1655,12 @@ function disegnaRisc(){
     });
     prova.style.gridColumn = '1 / -1';
     const vol = bottoneVolume(() => r.vol ?? 1, v => { r.vol = v; }, () => r.file || (VIDEO_RE.test(r.img || '') ? r.img : ''));
-    riga.append(anim, muto, vol, tts, prova);
+    const scr = document.createElement('label'); scr.className = 'toggle ttsRisc';
+    const ckS = document.createElement('input'); ckS.type = 'checkbox';
+    ckS.checked = r.scritta !== undefined ? !!r.scritta : S.riscattabiliConRiquadro !== false;
+    ckS.onchange = () => { r.scritta = ckS.checked; salva(); };
+    scr.append(ckS, document.createTextNode(' 📝 Scritta “… ha riscattato …” sotto l\'animazione'));
+    riga.append(anim, muto, vol, scr, tts, prova);
     box.appendChild(riga);
   });
 }
@@ -1677,7 +1684,7 @@ function aggiungiRisc(piatt){
 $('aggiungiRisc').onclick = () => aggiungiRisc('tutte');
 $('aggiungiRiscKick').onclick = () => aggiungiRisc('kick');
 $('riquadroRisc').checked = S.riscattabiliConRiquadro;
-$('riquadroRisc').onchange = e => { S.riscattabiliConRiquadro = e.target.checked; salva(); };
+$('riquadroRisc').onchange = e => { S.riscattabiliConRiquadro = e.target.checked; disegnaRisc(); salva(); };
 
 // ---------- COMANDI CHAT ----------
 const CHI = { tutti: 'Tutti', sub: 'Sub e VIP', mod: 'Solo mod', streamer: 'Solo Sofia' };
@@ -2122,9 +2129,9 @@ function applicaImpostazioni(U, pagina){
   if (U.riscattabili && typeof U.riscattabili === 'object'){
     const img = U.riscattabiliImg || {};
     const pt = U.riscattabiliPiatt || {};
-    const vo = U.riscattabiliVol || {}, tt = U.riscattabiliTTS || {};
+    const vo = U.riscattabiliVol || {}, tt = U.riscattabiliTTS || {}, sc = U.riscattabiliScritta || {};
     S.riscattabili = Object.entries(U.riscattabili).map(([nome, file]) => ({ nome, file: file || '', img: img[nome] || '', piatt: pt[nome] || 'tutte',
-      vol: vo[nome] ?? 1, tts: !!tt[nome] }));
+      vol: vo[nome] ?? 1, tts: !!tt[nome], ...(sc[nome] !== undefined ? { scritta: !!sc[nome] } : {}) }));
   }
   if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '', v: x.v ?? 1 }));
   if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
