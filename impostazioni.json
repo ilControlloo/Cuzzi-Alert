@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-26T19:17:11.603Z",
+ "salvato": "2026-12-26T20:36:56.303Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -68,6 +68,9 @@
   "riscattabiliVol": {},
   "riscattabiliTTS": {
    "Text-to-Speech": true
+  },
+  "riscattabiliScritta": {
+   "Santa Cuzzi👼🏼": false
   },
   "volumi": {
    "follow": 1,
@@ -202,6 +205,20 @@
    }
   ],
   "comandiRiquadro": false,
+  "emote": {
+   "attivo": true,
+   "stile": "mix",
+   "grandezza": 90,
+   "durata": 6,
+   "maxSchermo": 40,
+   "maxPerMessaggio": 6,
+   "combo": true,
+   "emoji": true,
+   "settetv": true,
+   "zona": "tutto",
+   "piattaforme": "tutte",
+   "ignora": "nightbot, streamelements, botrix, botrixoficial, kicktools, sery_bot, moobot, fossabot, wizebot"
+  },
   "ruota": {
    "attiva": true,
    "spicchi": [
