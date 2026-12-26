@@ -23,7 +23,7 @@
   .alert{
     position:relative;display:flex;align-items:center;gap:1.1em;
     min-width:min(20em,86vw);max-width:86vw;box-sizing:border-box;
-    padding:1em 1.6em 1em 1.1em;font-size:clamp(14px,2.4vw,30px);
+    padding:1em 1.6em 1em 1.1em;font-size:calc(clamp(14px,2.4vw,30px) * var(--zs,1));
     color:#fff;background:var(--fondo);
     border:2px solid var(--lilla);border-radius:1.1em;
     box-shadow:0 0 .9em rgba(155,109,255,.55), inset 0 0 1.2em rgba(201,167,255,.12);
@@ -70,7 +70,7 @@
   /* ruota della fortuna */
   .ruotaBox{display:flex;flex-direction:column;align-items:center;gap:.8em;animation:entraCentro .5s cubic-bezier(.2,1.3,.4,1) both}
   .ruotaBox.esce{animation:esceCentro .45s ease-in both}
-  .ruotaWrap{position:relative;width:min(62vmin,30em);aspect-ratio:1}
+  .ruotaWrap{position:relative;width:min(96vmin,calc(min(62vmin,30em) * var(--zr,1)));aspect-ratio:1}
   .ruotaWrap .disco{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 1.2em rgba(155,109,255,.75),0 0 0 .25em #fff;will-change:transform}
   .ruotaWrap .disco svg,.ruotaWrap .disco img,.ruotaWrap .disco video{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover}
   .ruotaWrap .freccia{position:absolute;left:50%;top:-.35em;transform:translateX(-50%);z-index:2;width:0;height:0;
@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-26b';
+const VERSIONE = '2026-12-26c';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -155,6 +155,13 @@ const VERSIONE = '2026-12-26b';
   const stage = document.getElementById('stage');
   const dbg = document.getElementById('debug');
   stage.className = ['alto','centro','basso'].includes(C.posizione) ? C.posizione : 'alto';
+  // grandezze scelte nella pagina: scritta degli alert e ruota
+  const zoomNum = x => (x === undefined || x === null || x === '' || !isFinite(Number(x))) ? undefined : Math.max(.2, Math.min(4, Number(x)));
+  function grandezze(){
+    stage.style.setProperty('--zs', zoomNum(C.scrittaZoom) ?? 1);
+    stage.style.setProperty('--zr', zoomNum((C.ruota || {}).zoom) ?? 1);
+  }
+  grandezze();
   if (DEBUG) dbg.classList.add('on');
 
   function log(...a){
@@ -287,6 +294,40 @@ const VERSIONE = '2026-12-26b';
   }
 
   // crea l'animazione (muta, in loop) — le GIF ripartono sempre dall'inizio
+  // grandezza dell'animazione: 1 = come prima (100%), 2 = doppia, 0.5 = metà
+  function zoomPer(a){
+    if (a.tipo === 'comando') return zoomNum(a.comando?.z) ?? 1;
+    if (a.tipo === 'premio'){
+      const z = zoomNum(perPremio(perPiattaforma(C.riscattabiliZoom, a.piattaforma), a.premio));
+      if (z !== undefined) return z;
+      const trovato = perPremio(perPiattaforma(C.riscattabili, a.piattaforma), a.premio) !== undefined
+        || !!perPremio(perPiattaforma(C.riscattabiliImg, a.piattaforma), a.premio);
+      return trovato ? 1 : (zoomNum((C.zoomAnim || {}).premio) ?? 1);
+    }
+    return zoomNum((C.zoomAnim || {})[a.tipo]) ?? 1;
+  }
+  // parte dalla grandezza normale (quella di sempre) e la moltiplica, senza uscire dallo schermo
+  function applicaZoom(el, z){
+    if (!el || !(z > 0) || z === 1) return;
+    const misura = () => {
+      let w = 0, h = 0;
+      if (el.tagName === 'IMG'){ w = el.naturalWidth; h = el.naturalHeight; }
+      else if (el.tagName === 'VIDEO'){ w = el.videoWidth; h = el.videoHeight; }
+      else { w = el.width; h = el.height; }
+      if (!w || !h || (el.tagName === 'CANVAS' && w <= 1)) return false;
+      const em = parseFloat(getComputedStyle(el).fontSize) || 16;
+      const f = Math.min(1, Math.min(innerWidth * .6, 28 * em) / w, (innerHeight * .45) / h);
+      let W = w * f * z, H = h * f * z;
+      const lim = Math.min(1, innerWidth * .96 / W, innerHeight * .92 / H); W *= lim; H *= lim;
+      el.style.maxWidth = 'none'; el.style.maxHeight = 'none';
+      el.style.width = Math.round(W) + 'px'; el.style.height = Math.round(H) + 'px';
+      return true;
+    };
+    if (misura()) return;
+    if (el.tagName === 'IMG') el.addEventListener('load', misura, { once: true });
+    else if (el.tagName === 'VIDEO') el.addEventListener('loadedmetadata', misura, { once: true });
+    else if (el._video){ const riprova = () => { if (!misura()) requestAnimationFrame(riprova); }; el._video.addEventListener('loadeddata', () => requestAnimationFrame(riprova), { once: true }); }
+  }
   function creaAnim(file, loop = true){
     const url = /^https?:/.test(file) ? file : encodeURIComponent(file);
     if (VIDEO_RE.test(file)){
@@ -447,6 +488,7 @@ const VERSIONE = '2026-12-26b';
     const blocco = document.createElement('div');
     blocco.className = 'blocco';
     const anim = fileAnim ? creaAnim(fileAnim, !videoConAudio) : null;
+    if (anim) applicaZoom(anim, zoomPer(a));
     // se l'audio del video non parte come suono, provo a riattivare l'audio del video stesso
     if (videoConAudio && anim && anim.tagName === 'VIDEO' && audio.el)
       audio.el.addEventListener('error', () => { anim.volume = volumeFinale(vol); anim.muted = false; anim.currentTime = 0; anim.play().catch(() => { anim.muted = true; anim.play().catch(() => {}); }); });
@@ -464,8 +506,9 @@ const VERSIONE = '2026-12-26b';
 
     // la scritta "… ha riscattato …": scelta per singolo riscattabile, altrimenti quella generale
     const scrittaPremio = a.tipo === 'premio' ? perPremio(perPiattaforma(C.riscattabiliScritta, a.piattaforma), a.premio) : undefined;
+    const scrittaAlert = !['premio', 'comando', 'info'].includes(a.tipo) ? (C.alertScritta || {})[a.tipo] : undefined;
     const mostra = !(a.tipo === 'premio' && (scrittaPremio !== undefined ? scrittaPremio === false : C.riscattabiliConRiquadro === false))
-      && !(a.tipo === 'comando' && !C.comandiRiquadro);
+      && !(a.tipo === 'comando' && !C.comandiRiquadro) && scrittaAlert !== false;
     if (mostra){
       const el = document.createElement('div');
       el.className = 'alert';
@@ -1136,6 +1179,7 @@ const VERSIONE = '2026-12-26b';
     Object.keys(C).forEach(k => delete C[k]);
     Object.assign(C, nuovo);
     stage.className = ['alto','centro','basso'].includes(C.posizione) ? C.posizione : 'alto';
+    grandezze();
     return riavvio;
   }
   async function controllaImpostazioni(avvio){

@@ -527,6 +527,7 @@
     <input id="durata" type="range" min="3" max="15" step="1">
     <label for="volume">Volume: <span id="volumeV"></span>%</label>
     <input id="volume" type="range" min="0" max="100" step="5">
+    <div id="zoomScritta"></div>
   </div>
 
   <!-- CODA -->
@@ -665,7 +666,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-26b';
+const VERSIONE = '2026-12-26c';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -680,6 +681,7 @@ const PREDEFINITE = {
   attivi: { follow:true, sub:true, resub:true, gift:true, bits:true, kicks:true, raid:true, premio:true },
   immagini: { follow:'', sub:'', resub:'', gift:'', bits:'', kicks:'', raid:'', premio:'' },
   riscattabili: [], // [{nome, file, img, piatt, vol, tts}]
+  zoomAnim: {}, alertScritta: {}, scrittaZoom: 1,   // grandezza animazioni per tipo di alert, scritta sì/no per tipo, grandezza della scritta
   volumi: { follow:1, sub:1, resub:1, gift:1, bits:1, kicks:1, raid:1, premio:1, ruota:1 }, // 0–1 per tipo di alert
   ttsRiscNome: true,
   twLogin: '', kickNome: 'cuzzi00', kickChiave: '',
@@ -703,7 +705,7 @@ const PREFISSO_APP = 'CUZZIAPP:';
 const dispositivoNuovo = !mem.get('impostazioni');
 let S;
 try { S = JSON.parse(mem.get('impostazioni')) || {}; } catch { S = {}; }
-S = { ...PREDEFINITE, ...S, emote:{...PREDEFINITE.emote, ...(S.emote||{})}, volumi:{...PREDEFINITE.volumi, ...(S.volumi||{})}, suoni:{...PREDEFINITE.suoni, ...(S.suoni||{})}, attivi:{...PREDEFINITE.attivi, ...(S.attivi||{})},
+S = { ...PREDEFINITE, ...S, zoomAnim:{...(S.zoomAnim||{})}, alertScritta:{...(S.alertScritta||{})}, emote:{...PREDEFINITE.emote, ...(S.emote||{})}, volumi:{...PREDEFINITE.volumi, ...(S.volumi||{})}, suoni:{...PREDEFINITE.suoni, ...(S.suoni||{})}, attivi:{...PREDEFINITE.attivi, ...(S.attivi||{})},
       immagini:{...PREDEFINITE.immagini, ...(S.immagini||{})} };
 if (!Array.isArray(S.riscattabili)) S.riscattabili = [];
 if (!Array.isArray(S.comandi)) S.comandi = [];
@@ -742,24 +744,27 @@ function perOverlay(){
   const risc = {};
   const riscImg = {};
   const riscPiatt = {};
-  const riscVol = {}, riscTTS = {}, riscScritta = {};
+  const riscVol = {}, riscTTS = {}, riscScritta = {}, riscZoom = {};
   S.riscattabili.forEach(r => { if (r.nome.trim()){ risc[r.nome.trim()] = r.file; if (r.img) riscImg[r.nome.trim()] = r.img;
     if (r.piatt && r.piatt !== 'tutte') riscPiatt[r.nome.trim()] = r.piatt;
     if (r.vol !== undefined && Number(r.vol) !== 1) riscVol[r.nome.trim()] = Number(r.vol);
     if (r.tts) riscTTS[r.nome.trim()] = true;
-    if (r.scritta !== undefined) riscScritta[r.nome.trim()] = !!r.scritta; } });
+    if (r.scritta !== undefined) riscScritta[r.nome.trim()] = !!r.scritta;
+    if (r.zoom !== undefined && Number(r.zoom) !== 1) riscZoom[r.nome.trim()] = Number(r.zoom); } });
   return {
     kickChannelId: Number(S.kickChannelId) || 0, kickChatroomId: Number(S.kickChatroomId) || 0,
     durataAlertSecondi: S.durataAlertSecondi, volume: S.volume, posizione: S.posizione,
     riscattabiliConRiquadro: S.riscattabiliConRiquadro, suoni: S.suoni, attivi: S.attivi, riscattabili: risc,
     pausaCoda: S.pausaCoda, immagini: S.immagini, riscattabiliImg: riscImg, riscattabiliPiatt: riscPiatt,
-    riscattabiliVol: riscVol, riscattabiliTTS: riscTTS, riscattabiliScritta: riscScritta, volumi: S.volumi, ttsRiscNome: S.ttsRiscNome !== false,
+    riscattabiliVol: riscVol, riscattabiliTTS: riscTTS, riscattabiliScritta: riscScritta, riscattabiliZoom: riscZoom,
+    zoomAnim: S.zoomAnim, alertScritta: S.alertScritta, scrittaZoom: S.scrittaZoom ?? 1, volumi: S.volumi, ttsRiscNome: S.ttsRiscNome !== false,
     effetti: Object.fromEntries(Object.entries(S.effetti).filter(([f, e]) => e && (e.modo === 'verde' || e.modo === 'doppio'))),
     twLogin: (S.twLogin || '').trim().toLowerCase(),
     kickChiave: (S.kickChiave || '').trim(),
     comandi: S.comandi.map(c => ({ c: normCmd(c.c), s: c.file || '', a: c.img || '', chi: c.chi || 'tutti', cd: Math.max(0, Number(c.cd) || 0),
       ...(String(c.r || '').trim() ? { r: String(c.r).trim() } : {}),
-      ...(c.v !== undefined && Number(c.v) !== 1 ? { v: Number(c.v) } : {}) })).filter(c => c.c),
+      ...(c.v !== undefined && Number(c.v) !== 1 ? { v: Number(c.v) } : {}),
+      ...(c.z !== undefined && Number(c.z) !== 1 ? { z: Number(c.z) } : {}) })).filter(c => c.c),
     comandiRiquadro: !!S.comandiRiquadro,
     emote: { ...S.emote },
     ruota: { ...S.ruota, comando: normCmd(S.ruota.comando), cmdPremi: normCmd(S.ruota.cmdPremi),
@@ -1620,6 +1625,25 @@ function bottoneVolume(get, set, getFile){
   agg();
   return box;
 }
+// 🔍 tasto che apre una barra della grandezza (20–300%) con la percentuale sotto; si salva subito
+function bottoneZoom(get, set, cosa = 'Grandezza animazione'){
+  const box = document.createElement('div'); box.className = 'volBox';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'volBtn';
+  const pann = document.createElement('div'); pann.className = 'volPannello'; pann.hidden = true;
+  const r = document.createElement('input'); r.type = 'range'; r.min = 20; r.max = 300; r.step = 10;
+  const perc = document.createElement('div'); perc.className = 'volPerc';
+  const riga = document.createElement('div'); riga.className = 'volRiga';
+  const nota = document.createElement('span'); nota.textContent = '100% = grandezza normale · si vede nell\'anteprima (👀 Prova)';
+  const reset = bottone('100%', 'sec piccolo', () => { set(1); agg(); salva(); });
+  const pct = () => { const v = Number(get()); return Math.round((isFinite(v) && v > 0 ? v : 1) * 100); };
+  const agg = () => { const p = pct(); btn.textContent = '🔍 ' + cosa + ' ' + p + '%'; perc.textContent = p + '%'; r.value = p; };
+  r.oninput = () => { set(Number(r.value) / 100); agg(); salva(); };
+  btn.onclick = () => { pann.hidden = !pann.hidden; btn.classList.toggle('aperto', !pann.hidden); };
+  riga.append(nota, reset);
+  pann.append(r, perc, riga);
+  box.append(btn, pann); agg();
+  return box;
+}
 function bottone(testo, cls, fn){ const b = document.createElement('button'); b.type = 'button'; b.textContent = testo; b.className = cls; b.onclick = fn; return b; }
 function bottonePlay(getFile){ const b = bottone('▶', 'sec piccolo', () => ascolta(getFile(), b)); return b; }
 
@@ -1660,7 +1684,8 @@ function disegnaRisc(){
     ckS.checked = r.scritta !== undefined ? !!r.scritta : S.riscattabiliConRiquadro !== false;
     ckS.onchange = () => { r.scritta = ckS.checked; salva(); };
     scr.append(ckS, document.createTextNode(' 📝 Scritta “… ha riscattato …” sotto l\'animazione'));
-    riga.append(anim, muto, vol, scr, tts, prova);
+    const zoomR = bottoneZoom(() => r.zoom ?? 1, v => { r.zoom = v; });
+    riga.append(anim, muto, vol, zoomR, scr, tts, prova);
     box.appendChild(riga);
   });
 }
@@ -1733,7 +1758,8 @@ function disegnaCmd(){
     risp.oninput = () => { c.r = risp.value; mostraEs(); salva(); aggChatCmd(); };
     mostraEs();
     const volC = bottoneVolume(() => c.v ?? 1, v => { c.v = v; }, () => c.file || (VIDEO_RE.test(c.img || '') ? c.img : ''));
-    riga.append(testa, lab1, r1, lab2, anim, mutoC, volC, lab3, risp, esRisp, r2);
+    const zoomC = bottoneZoom(() => c.z ?? 1, v => { c.z = v; });
+    riga.append(testa, lab1, r1, lab2, anim, mutoC, volC, zoomC, lab3, risp, esRisp, r2);
     box.appendChild(riga);
   });
 }
@@ -1840,6 +1866,7 @@ function disegnaRuota(){
   r2.style.gridTemplateColumns = '1fr auto';
   $('ruSuonoGiro').append(r1); $('ruSuonoFine').append(r2);
   $('ruSuonoFine').append(bottoneVolume(() => S.volumi.ruota ?? 1, v => { S.volumi.ruota = v; }, () => ru.suonoFine || ru.suonoGiro));
+  $('ruSuonoFine').append(bottoneZoom(() => ru.zoom ?? 1, v => { ru.zoom = v; }, 'Grandezza ruota'));
   anteprimaRuota();
 }
 let giroAnteprima = 0;
@@ -1916,7 +1943,12 @@ function disegnaFissi(){
     anim.style.gridColumn = '1 / -1';
     riga2.append(anim);
     const vol = bottoneVolume(() => S.volumi[k] ?? 1, v => { S.volumi[k] = v; }, () => S.suoni[k] || (VIDEO_RE.test(S.immagini[k] || '') ? S.immagini[k] : ''));
-    blocco.append(lab, riga, riga2, vol);
+    const zoom = bottoneZoom(() => S.zoomAnim[k] ?? 1, v => { S.zoomAnim[k] = v; });
+    const scr = document.createElement('label'); scr.className = 'toggle ttsRisc';
+    const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = S.alertScritta[k] !== false;
+    ck.onchange = () => { S.alertScritta[k] = ck.checked; salva(); };
+    scr.append(ck, document.createTextNode(k === 'premio' ? ' 📝 Scritta per i riscattabili senza impostazioni proprie' : ' 📝 Scritta a schermo (nome e messaggio)'));
+    blocco.append(lab, riga, riga2, vol, zoom, ...(k === 'premio' ? [] : [scr]));
     box.appendChild(blocco);
   });
 }
@@ -1998,6 +2030,7 @@ $('posizione').onchange = e => { S.posizione = e.target.value; salva(); };
 $('durata').value = S.durataAlertSecondi; $('durataV').textContent = S.durataAlertSecondi;
 $('durata').oninput = e => { S.durataAlertSecondi = Number(e.target.value); $('durataV').textContent = e.target.value; salva(); };
 $('volume').value = Math.round(S.volume*100); $('volumeV').textContent = Math.round(S.volume*100);
+$('zoomScritta').append(bottoneZoom(() => S.scrittaZoom ?? 1, v => { S.scrittaZoom = v; }, 'Grandezza della scritta'));
 $('volume').oninput = e => { S.volume = Number(e.target.value)/100; $('volumeV').textContent = e.target.value; if (player) player.volume = S.volume; salva(); };
 
 // ---------- VOCE BITS (stesse funzioni da usare in overlay.html) ----------
@@ -2126,14 +2159,17 @@ function applicaImpostazioni(U, pagina){
   if (U.attivi) S.attivi = { ...S.attivi, ...U.attivi };
   if (U.immagini) S.immagini = { ...S.immagini, ...U.immagini };
   if (U.volumi) S.volumi = { ...PREDEFINITE.volumi, ...U.volumi };
+  if (U.zoomAnim) S.zoomAnim = { ...U.zoomAnim };
+  if (U.alertScritta) S.alertScritta = { ...U.alertScritta };
+  if (U.scrittaZoom !== undefined) S.scrittaZoom = Number(U.scrittaZoom) || 1;
   if (U.riscattabili && typeof U.riscattabili === 'object'){
     const img = U.riscattabiliImg || {};
     const pt = U.riscattabiliPiatt || {};
-    const vo = U.riscattabiliVol || {}, tt = U.riscattabiliTTS || {}, sc = U.riscattabiliScritta || {};
+    const vo = U.riscattabiliVol || {}, tt = U.riscattabiliTTS || {}, sc = U.riscattabiliScritta || {}, zo = U.riscattabiliZoom || {};
     S.riscattabili = Object.entries(U.riscattabili).map(([nome, file]) => ({ nome, file: file || '', img: img[nome] || '', piatt: pt[nome] || 'tutte',
-      vol: vo[nome] ?? 1, tts: !!tt[nome], ...(sc[nome] !== undefined ? { scritta: !!sc[nome] } : {}) }));
+      vol: vo[nome] ?? 1, zoom: zo[nome] ?? 1, tts: !!tt[nome], ...(sc[nome] !== undefined ? { scritta: !!sc[nome] } : {}) }));
   }
-  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '', v: x.v ?? 1 }));
+  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '', v: x.v ?? 1, z: x.z ?? 1 }));
   if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
   if (U.emote && typeof U.emote === 'object') S.emote = { ...PREDEFINITE.emote, ...U.emote };
   if (U.effetti && typeof U.effetti === 'object') S.effetti = { ...U.effetti };
