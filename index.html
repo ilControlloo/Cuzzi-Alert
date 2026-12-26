@@ -165,6 +165,7 @@
     <button type="button" data-tab="comandi">💬 Comandi</button>
     <button type="button" data-tab="ruota">🎡 Ruota</button>
     <button type="button" data-tab="voce">🗣️ Voce</button>
+    <button type="button" data-tab="emote">😀 Emote</button>
     <button type="button" data-tab="file">🎵 File</button>
     <button type="button" data-tab="prova">👀 Prova</button>
   </nav>
@@ -574,6 +575,66 @@
     </div>
   </div>
 
+  <!-- ================= EMOTE WALL ================= -->
+  <div class="card" data-tab="emote">
+    <h2>😀 Emote Wall</h2>
+    <p class="aiuto">Le emote che la chat scrive (Twitch, Kick, 7TV ed emoji) volano sullo schermo. È un widget a parte:
+      in Moblin o OBS aggiungi una seconda fonte <b>Browser</b> con il link qui sotto, grande come la scena
+      (<b>1920 × 1080</b> in orizzontale o <b>1080 × 1920</b> in verticale): si adatta da solo.
+      Il link non contiene chiavi e non cambia mai: le modifiche arrivano da sole dopo <b>💾 Salva</b>.</p>
+    <button id="copiaLinkEmote" type="button">📋 Copia link Emote Wall</button>
+    <label class="toggle" style="margin-top:12px"><input type="checkbox" id="emAttivo"> Emote Wall acceso</label>
+
+    <label for="emStile">Come si muovono</label>
+    <select id="emStile">
+      <option value="mix">🎲 Un po' di tutto (a caso)</option>
+      <option value="pioggia">🌧️ Pioggia (cadono dall'alto)</option>
+      <option value="bolle">🫧 Bolle (salgono dal basso)</option>
+      <option value="pop">💥 Pop (spuntano qua e là)</option>
+      <option value="rimbalzo">🏓 Rimbalzo (sbattono sui bordi)</option>
+    </select>
+    <label for="emZona">Dove compaiono</label>
+    <select id="emZona">
+      <option value="tutto">Tutto lo schermo</option>
+      <option value="alta">Metà alta</option>
+      <option value="bassa">Metà bassa</option>
+      <option value="lati">Solo ai lati (lascia libero il centro)</option>
+      <option value="centro">Solo al centro</option>
+    </select>
+    <label for="emPiatt">Da quali chat</label>
+    <select id="emPiatt">
+      <option value="tutte">Twitch e Kick</option>
+      <option value="twitch">Solo Twitch</option>
+      <option value="kick">Solo Kick</option>
+    </select>
+
+    <label for="emGrandezza">Grandezza: <b id="emGrandezzaV"></b></label>
+    <input id="emGrandezza" type="range" min="40" max="220" step="5">
+    <label for="emDurata">Quanto restano: <b id="emDurataV"></b></label>
+    <input id="emDurata" type="range" min="2" max="15" step="1">
+    <label for="emMax">Massimo sullo schermo insieme: <b id="emMaxV"></b></label>
+    <input id="emMax" type="range" min="5" max="100" step="5">
+    <label for="emPerMsg">Massimo per ogni messaggio: <b id="emPerMsgV"></b></label>
+    <input id="emPerMsg" type="range" min="1" max="15" step="1">
+
+    <label class="toggle"><input type="checkbox" id="emCombo"> Combo: la stessa emote ripetuta diventa una sola, più grande</label>
+    <label class="toggle"><input type="checkbox" id="emEmoji"> Anche le emoji normali (😂 💜 🔥)</label>
+    <label class="toggle"><input type="checkbox" id="em7tv"> Anche le emote 7TV del canale</label>
+    <label for="emIgnora">Non mostrare le emote di questi account (bot)</label>
+    <input id="emIgnora" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+
+    <h3 style="margin:14px 0 6px">Anteprima</h3>
+    <div class="riga2" style="grid-template-columns:1fr 1fr">
+      <button type="button" class="sec" id="emOrizz">🖥️ Orizzontale</button>
+      <button type="button" class="sec" id="emVert">📱 Verticale</button>
+    </div>
+    <div class="anteprima" id="emBox" style="background:repeating-conic-gradient(#1c1030 0 25%,#140b20 0 50%) 0 0/24px 24px">
+      <iframe id="emPrev"></iframe>
+    </div>
+    <button type="button" id="emProva">😀 Fai piovere emote di prova</button>
+    <p class="aiuto">La linea tratteggiata nell'anteprima mostra dove possono comparire. In live c'è solo il muro di emote, sfondo trasparente.</p>
+  </div>
+
   <!-- PROVA -->
   <div class="card" data-tab="prova">
     <h2>👀 Prova</h2>
@@ -603,10 +664,12 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-20c';
+const VERSIONE = '2026-12-26a';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
+  emote: { attivo: true, stile: 'mix', grandezza: 90, durata: 6, maxSchermo: 40, maxPerMessaggio: 6, combo: true, emoji: true, settetv: true,
+           zona: 'tutto', piattaforme: 'tutte', ignora: 'nightbot, streamelements, botrix, botrixoficial, kicktools, sery_bot, moobot, fossabot, wizebot' },
   clientId: '', kickChannelId: 107633678, kickChatroomId: 107344171,
   durataAlertSecondi: 6, volume: 0.8, posizione: 'alto', riscattabiliConRiquadro: true,
   pausaCoda: 1,
@@ -639,7 +702,7 @@ const PREFISSO_APP = 'CUZZIAPP:';
 const dispositivoNuovo = !mem.get('impostazioni');
 let S;
 try { S = JSON.parse(mem.get('impostazioni')) || {}; } catch { S = {}; }
-S = { ...PREDEFINITE, ...S, volumi:{...PREDEFINITE.volumi, ...(S.volumi||{})}, suoni:{...PREDEFINITE.suoni, ...(S.suoni||{})}, attivi:{...PREDEFINITE.attivi, ...(S.attivi||{})},
+S = { ...PREDEFINITE, ...S, emote:{...PREDEFINITE.emote, ...(S.emote||{})}, volumi:{...PREDEFINITE.volumi, ...(S.volumi||{})}, suoni:{...PREDEFINITE.suoni, ...(S.suoni||{})}, attivi:{...PREDEFINITE.attivi, ...(S.attivi||{})},
       immagini:{...PREDEFINITE.immagini, ...(S.immagini||{})} };
 if (!Array.isArray(S.riscattabili)) S.riscattabili = [];
 if (!Array.isArray(S.comandi)) S.comandi = [];
@@ -696,6 +759,7 @@ function perOverlay(){
       ...(String(c.r || '').trim() ? { r: String(c.r).trim() } : {}),
       ...(c.v !== undefined && Number(c.v) !== 1 ? { v: Number(c.v) } : {}) })).filter(c => c.c),
     comandiRiquadro: !!S.comandiRiquadro,
+    emote: { ...S.emote },
     ruota: { ...S.ruota, comando: normCmd(S.ruota.comando), cmdPremi: normCmd(S.ruota.cmdPremi),
              spicchi: S.ruota.spicchi.map(x => String(x || '').trim() || '—'),
              colori: S.ruota.spicchi.map((x, i) => S.ruota.colori[i] || coloreSpicchio(i, S.ruota.spicchi.length)),
@@ -2064,6 +2128,7 @@ function applicaImpostazioni(U, pagina){
   }
   if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '', v: x.v ?? 1 }));
   if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
+  if (U.emote && typeof U.emote === 'object') S.emote = { ...PREDEFINITE.emote, ...U.emote };
   if (U.effetti && typeof U.effetti === 'object') S.effetti = { ...U.effetti };
   if (pagina && pagina.clientId && !S.clientId) S.clientId = pagina.clientId;
 }
@@ -2367,6 +2432,46 @@ function aggiornaRiepilogo(){
   voci.forEach(v => { const c = $(v[6]); c.className = 'statoChip ' + (v[3] ? 'ok' : 'ko'); c.textContent = v[3] ? '✔ collegato' : 'da collegare'; });
   $('palCollegamenti').style.display = (gh && (tw || kk)) ? 'none' : '';
 }
+
+// ---------- EMOTE WALL ----------
+let emVerticale = mem.get('emVerticale') === '1';
+function disegnaEmote(){
+  const e = S.emote;
+  $('emAttivo').checked = e.attivo !== false;
+  $('emStile').value = e.stile; $('emZona').value = e.zona; $('emPiatt').value = e.piattaforme;
+  $('emGrandezza').value = e.grandezza; $('emDurata').value = e.durata; $('emMax').value = e.maxSchermo; $('emPerMsg').value = e.maxPerMessaggio;
+  $('emCombo').checked = e.combo !== false; $('emEmoji').checked = e.emoji !== false; $('em7tv').checked = e.settetv !== false;
+  $('emIgnora').value = e.ignora || '';
+  aggEmoteValori();
+}
+function aggEmoteValori(){
+  const e = S.emote;
+  $('emGrandezzaV').textContent = e.grandezza + ' px'; $('emDurataV').textContent = e.durata + ' s';
+  $('emMaxV').textContent = e.maxSchermo; $('emPerMsgV').textContent = e.maxPerMessaggio;
+}
+let timerEm;
+function anteprimaEmote(){
+  clearTimeout(timerEm);
+  timerEm = setTimeout(() => {
+    $('emBox').style.aspectRatio = emVerticale ? '9 / 16' : '16 / 9';
+    $('emBox').style.maxWidth = emVerticale ? '300px' : '';
+    $('emBox').style.margin = emVerticale ? '0 auto' : '';
+    $('emOrizz').classList.toggle('aperto', !emVerticale); $('emVert').classList.toggle('aperto', emVerticale);
+    $('emPrev').src = 'emote.html?r=' + Date.now() + '#anteprima=1&c=' + b64url({ emote: S.emote });
+  }, 300);
+}
+const campoEm = (id, k, conv = x => x, ev = 'onchange') => { $(id)[ev] = () => { S.emote[k] = conv($(id).type === 'checkbox' ? $(id).checked : $(id).value); aggEmoteValori(); salva(); anteprimaEmote(); }; };
+campoEm('emAttivo', 'attivo'); campoEm('emStile', 'stile'); campoEm('emZona', 'zona'); campoEm('emPiatt', 'piattaforme');
+campoEm('emGrandezza', 'grandezza', Number, 'oninput'); campoEm('emDurata', 'durata', Number, 'oninput');
+campoEm('emMax', 'maxSchermo', Number, 'oninput'); campoEm('emPerMsg', 'maxPerMessaggio', Number, 'oninput');
+campoEm('emCombo', 'combo'); campoEm('emEmoji', 'emoji'); campoEm('em7tv', 'settetv');
+campoEm('emIgnora', 'ignora', x => String(x), 'oninput');
+$('emOrizz').onclick = () => { emVerticale = false; mem.set('emVerticale', '0'); anteprimaEmote(); };
+$('emVert').onclick = () => { emVerticale = true; mem.set('emVerticale', '1'); anteprimaEmote(); };
+$('emProva').onclick = () => $('emPrev').contentWindow.postMessage({ emoteTest: 10 }, '*');
+$('copiaLinkEmote').onclick = () => copia(redirect + 'emote.html',
+  'Link Emote Wall copiato ✔\nIn Moblin o OBS aggiungi una fonte Browser con questo link, grande come la scena.\nRicordati di premere 💾 Salva perché le impostazioni arrivino al widget.');
+disegnaEmote(); anteprimaEmote();
 
 // ---------- APP SULL'IPHONE ----------
 // Nell'iPhone l'app della schermata Home ha una memoria tutta sua (separata da Safari):

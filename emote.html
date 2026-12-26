@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CuzziBot – Emote Wall</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
+  #muro{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .em{position:absolute;left:0;top:0;will-change:transform,opacity;user-select:none;-webkit-user-drag:none;
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+  img.em{object-fit:contain}
+  span.em{display:flex;align-items:center;justify-content:center;line-height:1;
+    font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+  #debug{position:fixed;left:8px;bottom:8px;max-width:min(560px,90vw);max-height:40vh;overflow:auto;display:none;
+    background:rgba(20,11,32,.85);color:#efe6ff;font:12px/1.4 ui-monospace,Menlo,monospace;padding:8px 10px;
+    border:1px solid #9b6dff;border-radius:10px;white-space:pre-wrap}
+  #debug.on{display:block}
+  /* anteprima nella pagina: si vede l'area dove compaiono le emote */
+  body.anteprima #zona, body.anteprima #zona2{position:fixed;border:2px dashed rgba(201,167,255,.55);border-radius:10px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="muro"></div>
+<div id="zona"></div><div id="zona2"></div>
+<div id="debug"></div>
+<script>
+(() => {
+  'use strict';
+  // CuzziBot – Emote Wall: le emote scritte in chat (Twitch e Kick) compaiono sullo schermo.
+  // Si adatta da solo alla fonte browser: orizzontale (1920×1080), verticale (1080×1920) o qualsiasi altra misura.
+  // Impostazioni: quelle salvate sul sito (impostazioni.json, sezione "emote"), oppure quelle del link (#c=…) per l'anteprima.
+  const VERSIONE = '2026-12-26a';
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+  const ANTEPRIMA = hash.get('anteprima') === '1';
+  const DEBUG = hash.get('debug') === '1' || query.get('debug') === '1';
+  const muro = document.getElementById('muro');
+  const dbg = document.getElementById('debug');
+  if (DEBUG) dbg.classList.add('on');
+  if (ANTEPRIMA) document.body.classList.add('anteprima');
+  function log(...a){
+    const riga = new Date().toLocaleTimeString() + '  ' + a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ');
+    console.log(riga);
+    if (DEBUG) dbg.textContent = (riga + '\n' + dbg.textContent).slice(0, 5000);
+  }
+
+  const PREDEFINITE = {
+    attivo: true,
+    stile: 'mix',            // pioggia · bolle · pop · rimbalzo · mix
+    grandezza: 90,           // px su uno schermo da 1080 (si adatta da solo)
+    durata: 6,               // secondi
+    maxSchermo: 40,          // emote insieme sullo schermo
+    maxPerMessaggio: 6,      // emote prese da un solo messaggio
+    combo: true,             // la stessa emote ripetuta → una sola, più grande
+    emoji: true,             // anche le emoji normali 😂
+    settetv: true,           // anche le emote 7TV del canale
+    zona: 'tutto',           // tutto · alta · bassa · lati · centro
+    piattaforme: 'tutte',    // tutte · twitch · kick
+    ignora: 'nightbot, streamelements, botrix, botrixoficial, kicktools, sery_bot, moobot, fossabot, wizebot'
+  };
+  function decodifica(c){
+    try { return JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/'))))); } catch { return {}; }
+  }
+  let U = hash.get('c') ? decodifica(hash.get('c')) : {};
+  let E = { ...PREDEFINITE, ...(U.emote || {}) };
+
+  // ---------------- AREA DELLO SCHERMO ----------------
+  function area(){
+    const W = innerWidth, H = innerHeight;
+    switch (E.zona){
+      case 'alta':   return { x: 0, y: 0, w: W, h: H * .5 };
+      case 'bassa':  return { x: 0, y: H * .5, w: W, h: H * .5 };
+      case 'centro': return { x: W * .2, y: H * .2, w: W * .6, h: H * .6 };
+      case 'lati':   return { x: 0, y: 0, w: W, h: H, lati: true };
+      default:       return { x: 0, y: 0, w: W, h: H };
+    }
+  }
+  function mostraZona(){
+    if (!ANTEPRIMA) return;
+    const z = area(), el = document.getElementById('zona'), el2 = document.getElementById('zona2');
+    if (z.lati){ el.style.cssText = 'left:0;top:0;width:28%;height:100%'; el2.style.cssText = 'right:0;top:0;width:28%;height:100%'; }
+    else { el.style.cssText = `left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px`; el2.style.cssText = 'display:none'; }
+  }
+  addEventListener('resize', mostraZona);
+  // x casuale dentro l'area (con "lati": solo nel 28% a sinistra o a destra)
+  function xCasuale(z, s){
+    if (z.lati){ const banda = z.w * .28 - s; const sx = Math.random() < .5; return sx ? Math.random() * Math.max(0, banda) : z.w - s - Math.random() * Math.max(0, banda); }
+    return z.x + Math.random() * Math.max(0, z.w - s);
+  }
+  const scala = () => Math.min(innerWidth, innerHeight) / 1080;
+
+  // ---------------- DISEGNO ----------------
+  const attive = [];
+  function lancia(em, molt = 1){
+    if (E.attivo === false) return;
+    while (attive.length >= Math.max(1, Number(E.maxSchermo) || 40)){ const v = attive.shift(); v.remove(); }
+    const s = Math.round(Math.max(24, Number(E.grandezza) || 90) * scala() * Math.min(2.2, molt));
+    let el;
+    if (em.url){ el = new Image(); el.src = em.url; el.alt = em.nome || ''; el.decoding = 'async'; el.referrerPolicy = 'no-referrer'; el.onerror = () => { el.remove(); }; }
+    else { el = document.createElement('span'); el.textContent = em.testo; el.style.fontSize = Math.round(s * .86) + 'px'; }
+    el.className = 'em'; el.style.width = s + 'px'; el.style.height = s + 'px';
+    muro.append(el); attive.push(el);
+    const stili = ['pioggia', 'bolle', 'pop', 'rimbalzo'];
+    const stile = stili.includes(E.stile) ? E.stile : stili[Math.floor(Math.random() * stili.length)];
+    const durata = Math.max(2, Math.min(30, Number(E.durata) || 6)) * 1000;
+    const a = ANIMAZIONI[stile](area(), s, durata);
+    const an = el.animate(a.frame, { duration: a.durata || durata, easing: a.easing || 'linear', fill: 'forwards' });
+    an.onfinish = () => { el.remove(); const i = attive.indexOf(el); if (i >= 0) attive.splice(i, 1); };
+  }
+  const T = (x, y, extra = '') => `translate(${Math.round(x)}px, ${Math.round(y)}px) ${extra}`;
+  const ANIMAZIONI = {
+    // cadono dall'alto con un po' di rotazione
+    pioggia(z, s, d){
+      const x = xCasuale(z, s), r = (Math.random() * 2 - 1) * 40;
+      return { durata: d * (.8 + Math.random() * .4), frame: [
+        { transform: T(x, z.y - s, 'rotate(0deg)'), opacity: 0 },
+        { transform: T(x, z.y, `rotate(${r * .2}deg)`), opacity: 1, offset: .06 },
+        { transform: T(x + (Math.random() * 2 - 1) * s, z.y + z.h - s, `rotate(${r}deg)`), opacity: 1, offset: .92 },
+        { transform: T(x + (Math.random() * 2 - 1) * s, z.y + z.h, `rotate(${r}deg)`), opacity: 0 }] };
+    },
+    // salgono dal basso ondeggiando, come bolle
+    bolle(z, s, d){
+      const x = xCasuale(z, s), amp = s * (.3 + Math.random() * .5), fr = [];
+      for (let i = 0; i <= 10; i++){
+        const t = i / 10;
+        fr.push({ transform: T(x + Math.sin(t * Math.PI * 3) * amp, z.y + z.h - s - t * (z.h - s), `scale(${.7 + t * .3})`),
+          opacity: t < .08 ? t / .08 : t > .85 ? (1 - t) / .15 : 1, offset: t });
+      }
+      return { durata: d * (.85 + Math.random() * .3), frame: fr };
+    },
+    // spuntano in un punto a caso, si gonfiano e svaniscono
+    pop(z, s, d){
+      const x = xCasuale(z, s), y = z.y + Math.random() * Math.max(0, z.h - s), r = (Math.random() * 2 - 1) * 15;
+      return { durata: Math.min(d, 4500), easing: 'ease-out', frame: [
+        { transform: T(x, y, `scale(0) rotate(${r}deg)`), opacity: 0 },
+        { transform: T(x, y, `scale(1.25) rotate(${r}deg)`), opacity: 1, offset: .12 },
+        { transform: T(x, y, `scale(1) rotate(${r}deg)`), opacity: 1, offset: .2 },
+        { transform: T(x, y - s * .25, `scale(1) rotate(${r}deg)`), opacity: 1, offset: .8 },
+        { transform: T(x, y - s * .5, `scale(.85) rotate(${r}deg)`), opacity: 0 }] };
+    },
+    // rimbalzano sui bordi dell'area
+    rimbalzo(z, s, d){
+      const W = Math.max(1, z.w - s), H = Math.max(1, z.h - s);
+      let x = Math.random() * W, y = Math.random() * H;
+      const vel = (220 + Math.random() * 200) * scala(), ang = Math.random() * Math.PI * 2;
+      let vx = Math.cos(ang) * vel, vy = Math.sin(ang) * vel;
+      const passi = 60, dt = d / 1000 / passi, fr = [];
+      for (let i = 0; i <= passi; i++){
+        const t = i / passi;
+        fr.push({ transform: T(z.x + x, z.y + y), opacity: t < .05 ? t / .05 : t > .9 ? (1 - t) / .1 : 1, offset: t });
+        x += vx * dt; y += vy * dt;
+        if (x < 0){ x = -x; vx = -vx; } if (x > W){ x = 2 * W - x; vx = -vx; }
+        if (y < 0){ y = -y; vy = -vy; } if (y > H){ y = 2 * H - y; vy = -vy; }
+      }
+      return { durata: d, frame: fr };
+    }
+  };
+
+  // ---------------- EMOTE DAI MESSAGGI ----------------
+  const settetv = new Map();   // nome → url (emote 7TV del canale + globali)
+  const RE_EMOJI = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*/gu;
+  const ignorati = () => new Set(String(E.ignora || '').toLowerCase().split(/[\s,;]+/).filter(Boolean));
+  // ogni emote trovata: { chiave, url | testo, nome, volte }
+  function raccogli(lista){
+    const m = new Map();
+    for (const e of lista){ const v = m.get(e.chiave); if (v) v.volte++; else m.set(e.chiave, { ...e, volte: 1 }); }
+    const out = [];
+    for (const e of m.values()){
+      if (E.combo !== false) out.push(e);
+      else for (let i = 0; i < e.volte; i++) out.push({ ...e, volte: 1 });
+    }
+    return out.slice(0, Math.max(1, Number(E.maxPerMessaggio) || 6));
+  }
+  function mostra(lista){
+    raccogli(lista).forEach((e, i) => setTimeout(() => lancia(e, 1 + Math.min(4, e.volte - 1) * .28), i * 140));
+  }
+  function paroleSettetv(testo, gia){
+    if (E.settetv === false || !settetv.size) return [];
+    const out = [];
+    String(testo).split(/\s+/).forEach(p => { const u = settetv.get(p); if (u && !gia.has(p)) out.push({ chiave: '7tv:' + p, url: u, nome: p }); });
+    return out;
+  }
+  function emojiDi(testo){
+    if (E.emoji === false) return [];
+    return (String(testo).match(RE_EMOJI) || []).map(x => ({ chiave: 'emo:' + x, testo: x }));
+  }
+  function daTwitch(nome, testo, tagEmote){
+    if (E.piattaforme === 'kick' || ignorati().has(String(nome).toLowerCase())) return;
+    const trovate = [], nomi = new Set();
+    // tag "emotes": 25:0-4,12-16/1902:6-10
+    String(tagEmote || '').split('/').filter(Boolean).forEach(pezzo => {
+      const [id, pos] = pezzo.split(':'); if (!id || !pos) return;
+      pos.split(',').forEach(p => {
+        const [a, b] = p.split('-').map(Number);
+        const n = [...testo].slice(a, b + 1).join(''); nomi.add(n);
+        trovate.push({ chiave: 'tw:' + id, url: `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/3.0`, nome: n });
+      });
+    });
+    const resto = [...nomi].reduce((t, n) => t.split(n).join(' '), testo);
+    const tutte = [...trovate, ...paroleSettetv(testo, nomi), ...emojiDi(resto)];
+    if (tutte.length){ if (DEBUG) log('Twitch', nome + ':', tutte.length, 'emote'); mostra(tutte); }
+  }
+  function daKick(nome, contenuto){
+    if (E.piattaforme === 'twitch' || ignorati().has(String(nome).toLowerCase())) return;
+    const trovate = [];
+    const testo = String(contenuto || '').replace(/\[emote:(\d+):([^\]]*)\]/g, (_, id, n) => {
+      trovate.push({ chiave: 'kk:' + id, url: `https://files.kick.com/emotes/${id}/fullsize`, nome: n }); return ' ';
+    });
+    const tutte = [...trovate, ...paroleSettetv(testo, new Set()), ...emojiDi(testo)];
+    if (tutte.length){ if (DEBUG) log('Kick', nome + ':', tutte.length, 'emote'); mostra(tutte); }
+  }
+
+  // ---------------- 7TV ----------------
+  async function carica7tv(twitchId){
+    if (E.settetv === false) return;
+    const url = em => { const h = em.data && em.data.host; if (!h || !h.url) return '';
+      const f = (h.files || []).find(x => x.name === '2x.webp') || (h.files || []).find(x => /\.webp$/.test(x.name));
+      return 'https:' + h.url + '/' + (f ? f.name : '2x.webp'); };
+    const aggiungi = lista => (lista || []).forEach(em => { const u = url(em); if (em.name && u) settetv.set(em.name, u); });
+    try { const g = await (await fetch('https://7tv.io/v3/emote-sets/global')).json(); aggiungi(g.emotes); } catch {}
+    if (twitchId){
+      try { const c = await (await fetch('https://7tv.io/v3/users/twitch/' + twitchId)).json(); aggiungi(c.emote_set && c.emote_set.emotes); } catch {}
+    }
+    log('7TV:', settetv.size, 'emote caricate');
+  }
+
+  // ---------------- CHAT TWITCH (anonima, senza chiavi) ----------------
+  let twAvviata = false, twStanza = '';
+  function avviaTwitch(login){
+    login = String(login || '').trim().replace(/^#/, '').toLowerCase();
+    if (twAvviata || !login || E.piattaforme === 'kick') return;
+    twAvviata = true;
+    const connetti = () => {
+      const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+      ws.onopen = () => {
+        ws.send('CAP REQ :twitch.tv/tags');
+        ws.send('PASS SCHMOOPIIE');
+        ws.send('NICK justinfan' + (10000 + Math.floor(Math.random() * 80000)));
+        ws.send('JOIN #' + login);
+        log('Chat Twitch: in ascolto su #' + login + ' ✔');
+      };
+      ws.onmessage = ev => String(ev.data).split('\r\n').forEach(riga => {
+        if (!riga) return;
+        if (riga.startsWith('PING')){ ws.send('PONG' + riga.slice(4)); return; }
+        const tags = {};
+        const t = riga.match(/^@(\S+) /);
+        if (t) t[1].split(';').forEach(x => { const i = x.indexOf('='); if (i > 0) tags[x.slice(0, i)] = x.slice(i + 1); });
+        // ROOMSTATE dà l'id del canale: serve per le emote 7TV
+        if (/ ROOMSTATE #/.test(riga) && tags['room-id'] && !twStanza){ twStanza = tags['room-id']; carica7tv(twStanza); return; }
+        const m = riga.match(/^(?:@\S+ )?:(\w+)!\S+ PRIVMSG #\S+ :(.*)$/);
+        if (m) daTwitch(tags['display-name'] || m[1], m[2], tags.emotes);
+      });
+      ws.onclose = () => { log('Chat Twitch: disconnessa, riprovo tra 5s'); setTimeout(connetti, 5000); };
+      ws.onerror = () => {};
+    };
+    connetti();
+  }
+
+  // ---------------- CHAT KICK ----------------
+  const KICK_CHIAVI = ['34bf7a0ff419a2a775b9'];
+  let kickWs = null, kickIdx = 0, kickTentativi = 0;
+  function avviaKick(){
+    const room = Number(U.kickChatroomId);
+    if (!room || E.piattaforme === 'twitch') return;
+    const chiavi = [...new Set([String(U.kickChiave || '').trim(), ...KICK_CHIAVI].filter(k => /^[a-f0-9]{16,40}$/i.test(k)))];
+    const chiave = chiavi[kickIdx % chiavi.length];
+    const ws = new WebSocket('wss://ws-us2.pusher.com/app/' + chiave + '?protocol=7&client=js&version=8.4.0&flash=false');
+    kickWs = ws;
+    let ping = null, aperta = 0, rifiutata = false;
+    const manda = o => { try { ws.send(JSON.stringify(o)); } catch {} };
+    const visti = new Map();
+    ws.onopen = () => { aperta = Date.now(); };
+    ws.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      let d = m.data; try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch {}
+      if (m.event === 'pusher:connection_established'){
+        const att = Math.max(30, Number(d && d.activity_timeout) || 120);
+        [`chatrooms.${room}.v2`, `chatroom_${room}`].forEach(c => manda({ event: 'pusher:subscribe', data: { channel: c } }));
+        clearInterval(ping); ping = setInterval(() => manda({ event: 'pusher:ping', data: {} }), (att - 10) * 1000);
+        log('Chat Kick: connessa ✔'); kickTentativi = 0; return;
+      }
+      if (m.event === 'pusher:ping'){ manda({ event: 'pusher:pong', data: {} }); return; }
+      if (m.event === 'pusher:error' && d && Number(d.code) === 4001) rifiutata = true;
+      const nomeEv = String(m.event || '').replace(/^App\\+Events\\+/, '');
+      if (nomeEv !== 'ChatMessageEvent' || !d) return;
+      // lo stesso messaggio arriva da due canali: lo mostro una volta sola
+      const id = d.id || JSON.stringify(d).slice(0, 200);
+      const ora = Date.now(); for (const [k, t] of visti) if (ora - t > 8000) visti.delete(k);
+      if (visti.has(id)) return; visti.set(id, ora);
+      daKick((d.sender && (d.sender.username || d.sender.slug)) || '', d.content);
+    };
+    ws.onclose = e => {
+      clearInterval(ping);
+      if (kickWs !== ws) return;
+      const durata = aperta ? (Date.now() - aperta) / 1000 : 0;
+      kickTentativi = durata < 20 ? kickTentativi + 1 : 0;
+      if (rifiutata || e.code === 4001) kickIdx++;
+      const attesa = Math.min(60, 5 * Math.pow(2, Math.max(0, kickTentativi - 1)));
+      log('Chat Kick: disconnessa (codice ' + e.code + '), riprovo tra ' + attesa + 's');
+      setTimeout(avviaKick, attesa * 1000);
+    };
+    ws.onerror = () => {};
+  }
+
+  // ---------------- IMPOSTAZIONI DAL SITO ----------------
+  let firma = '';
+  async function leggiSito(avvio){
+    if (ANTEPRIMA) return;
+    try {
+      const r = await fetch(location.pathname.replace(/[^/]*$/, '') + 'impostazioni.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const j = await r.json(); const nuove = j && j.impostazioni;
+      if (!nuove || typeof nuove !== 'object') return;
+      const f = JSON.stringify(nuove); if (f === firma) return; firma = f;
+      const canali = ['twLogin', 'kickChatroomId', 'kickChiave'].some(k => String(nuove[k] || '') !== String(U[k] || ''));
+      U = nuove; E = { ...PREDEFINITE, ...(U.emote || {}) };
+      log(avvio ? 'Impostazioni lette dal sito ✔' : 'Impostazioni aggiornate ✔');
+      if (!avvio && canali) location.reload();
+    } catch {}
+  }
+  // nuova versione sul sito: mi ricarico da solo (come l'overlay)
+  async function controllaVersione(){
+    if (ANTEPRIMA) return;
+    try {
+      const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
+      const v = (t.match(/const VERSIONE = '([^']+)'/) || [])[1];
+      if (v && v !== VERSIONE){ log('Nuova versione ' + v + ': ricarico'); location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash); }
+    } catch {}
+  }
+
+  // ---------------- PROVA (dalla pagina delle impostazioni) ----------------
+  const PROVA = [
+    { chiave: 'tw:25', url: 'https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/3.0', nome: 'Kappa' },
+    { chiave: 'tw:305954156', url: 'https://static-cdn.jtvnw.net/emoticons/v2/305954156/default/dark/3.0', nome: 'PogChamp' },
+    { chiave: 'tw:425618', url: 'https://static-cdn.jtvnw.net/emoticons/v2/425618/default/dark/3.0', nome: 'LUL' },
+    { chiave: 'emo:😂', testo: '😂' }, { chiave: 'emo:💜', testo: '💜' }, { chiave: 'emo:🔥', testo: '🔥' }, { chiave: 'emo:💎', testo: '💎' }
+  ];
+  addEventListener('message', e => {
+    if (!e.data) return;
+    if (e.data.emoteTest){
+      const n = Math.max(1, Math.min(30, Number(e.data.emoteTest) || 8));
+      for (let i = 0; i < n; i++) setTimeout(() => lancia(PROVA[Math.floor(Math.random() * PROVA.length)], Math.random() < .2 ? 1.6 : 1), i * 180);
+    }
+    if (e.data.chatTest){ const t = e.data.chatTest; (t.piattaforma === 'KICK' ? daKick : daTwitch)(t.nome || 'Prova', t.testo || '', t.emotes || ''); }
+  });
+
+  // ---------------- AVVIO ----------------
+  (async () => {
+    log('Emote Wall versione ' + VERSIONE + ' · ' + innerWidth + '×' + innerHeight);
+    await leggiSito(true);
+    mostraZona();
+    if (ANTEPRIMA){ if (E.settetv !== false) carica7tv(''); return; }
+    if (E.attivo === false) log('Emote Wall spento dalla pagina delle impostazioni');
+    avviaTwitch(U.twLogin);
+    avviaKick();
+    if (!U.twLogin) carica7tv('');
+    setInterval(() => leggiSito(false), 60000);
+    setInterval(controllaVersione, 120000);
+  })();
+})();
+</script>
+</body>
+</html>
