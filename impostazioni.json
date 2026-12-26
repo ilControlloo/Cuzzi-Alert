@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-26T20:36:56.303Z",
+ "salvato": "2026-12-26T20:38:11.133Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -209,8 +209,8 @@
    "attivo": true,
    "stile": "mix",
    "grandezza": 90,
-   "durata": 6,
-   "maxSchermo": 40,
+   "durata": 4,
+   "maxSchermo": 10,
    "maxPerMessaggio": 6,
    "combo": true,
    "emoji": true,
