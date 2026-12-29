@@ -460,6 +460,8 @@
         <code>{utente}</code> chi ha usato il comando · <code>{bersaglio}</code> il nome scritto dopo il comando (es. <code>!batteria @Mario</code> → Mario), se non c'è è chi l'ha usato<br>
         <code>{numero}</code> un numero a caso da 1 a 100 · <code>{numero:1-10}</code> a caso tra due numeri<br>
         <code>{scegli:sì|no|forse}</code> una a caso tra queste · <code>{testo}</code> tutto quello scritto dopo il comando<br>
+        <code>{comandi}</code> l'elenco di tutti i comandi qui sotto, sempre aggiornato, nel formato ❗️nome (quelli “Solo sub” con “(solo sub)”).
+        Ogni comando ha la spunta 📋 per toglierlo dall'elenco. Se l'elenco è lungo, la risposta viene divisa in più messaggi.<br>
         Esempio: <code>🔋 {bersaglio} ha il {numero}% di batteria!</code><br>
         La risposta la scrive l'account di Sofia nella chat di <b>Twitch</b> (in quella di Kick non si può scrivere da qui).
         Se il comando ha solo la risposta, a schermo non compare niente.</p>
@@ -689,7 +691,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-29a';
+const VERSIONE = '2026-12-29b';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -792,7 +794,8 @@ function perOverlay(){
       ...(String(c.r || '').trim() ? { r: String(c.r).trim() } : {}),
       ...(c.v !== undefined && Number(c.v) !== 1 ? { v: Number(c.v) } : {}),
       ...(c.z !== undefined && Number(c.z) !== 1 ? { z: Number(c.z) } : {}),
-      ...(String(c.x || '').trim() ? { x: String(c.x).trim() } : {}) })).filter(c => c.c),
+      ...(String(c.x || '').trim() ? { x: String(c.x).trim() } : {}),
+      ...(c.lista === false ? { l: false } : {}) })).filter(c => c.c),
     comandiRiquadro: !!S.comandiRiquadro,
     emote: { ...S.emote },
     ruota: { ...S.ruota, comando: normCmd(S.ruota.comando), cmdPremi: normCmd(S.ruota.cmdPremi),
@@ -1758,6 +1761,8 @@ function selectChi(valore, onChange){
   s.value = valore || 'tutti'; s.onchange = () => onChange(s.value);
   return s;
 }
+// gli esempi delle risposte con {comandi} cambiano quando cambia un comando
+function aggEsempiComandi(){ document.querySelectorAll('#listaCmd .riga').forEach(r => r._esempio && r._esempio()); }
 function disegnaCmd(){
   const box = $('listaCmd'); if (!box) return; box.innerHTML = '';
   if (!S.comandi.length) box.innerHTML = '<div class="vuoto">Nessun comando ancora. Premi “Aggiungi comando”.</div>';
@@ -1799,17 +1804,52 @@ function disegnaCmd(){
     const risp = document.createElement('input'); risp.type = 'text'; risp.value = c.r || ''; risp.maxLength = 400;
     risp.placeholder = 'es. 🔋 {bersaglio} ha il {numero}% di batteria!';
     const esRisp = document.createElement('div'); esRisp.className = 'aiuto'; esRisp.style.margin = '4px 0 0';
-    const mostraEs = () => { esRisp.textContent = c.r ? 'Esempio: ' + componiRisposta(c.r, 'ViewerDiProva', '', 'TWITCH') : ''; };
+    const mostraEs = () => { esRisp.textContent = c.r ? 'Esempio: ' + componiRisposta(c.r, 'ViewerDiProva', '', 'TWITCH', normCmd(c.c)) : ''; };
     risp.oninput = () => { c.r = risp.value; mostraEs(); salva(); aggChatCmd(); };
+    nome.addEventListener('input', () => aggEsempiComandi());
     mostraEs();
+    const inLista = document.createElement('label'); inLista.className = 'toggle'; inLista.style.marginTop = '6px';
+    const ckL = document.createElement('input'); ckL.type = 'checkbox'; ckL.checked = c.lista !== false;
+    ckL.onchange = () => { c.lista = ckL.checked; salva(); aggEsempiComandi(); };
+    inLista.append(ckL, document.createTextNode(' 📋 Mostralo nell\'elenco {comandi} (es. !comandi)'));
     const volC = bottoneVolume(() => c.v ?? 1, v => { c.v = v; }, () => c.file || (VIDEO_RE.test(c.img || '') ? c.img : ''));
     const zoomC = bottoneZoom(() => c.z ?? 1, v => { c.z = v; });
-    riga.append(testa, lab1, r1, lab2, anim, mutoC, volC, zoomC, lab3, risp, esRisp, r2);
+    riga.append(testa, lab1, r1, lab2, anim, mutoC, volC, zoomC, lab3, risp, esRisp, inLista, r2);
+    riga._esempio = mostraEs;
     box.appendChild(riga);
   });
 }
 // risposta di un comando (uguale in overlay.html)
-function componiRisposta(modello, utente, resto, piattaforma){
+// {comandi}: l'elenco aggiornato dei comandi, nel formato ❗️nome (uguale in overlay.html)
+function elencoComandi(lista, attuale){
+  const nota = { sub: ' (solo sub)', mod: ' (solo mod)' };
+  return (lista || []).filter(c => c && c.c && normCmd(c.c) !== attuale && c.l !== false && c.lista !== false && c.chi !== 'streamer')
+    .map(c => '❗️' + normCmd(c.c).replace(/^!/, '') + (nota[c.chi] || '')).join('');
+}
+// la vecchia risposta scritta a mano di !comandi → {comandi} al posto dei comandi di CuzziBot (gli altri restano com'erano)
+function migraComandi(){
+  const cmd = S.comandi.find(c => normCmd(c.c) === '!comandi');
+  if (!cmd || !cmd.r || /\{comandi\}/i.test(cmd.r) || !cmd.r.includes('❗')) return false;
+  const nomi = new Set(S.comandi.map(c => normCmd(c.c).replace(/^!/, '')).filter(n => n && n !== 'comandi'));
+  const pezzi = cmd.r.split(/❗\uFE0F?/);
+  let out = pezzi[0], messo = false; const nellElenco = new Set();
+  for (const p of pezzi.slice(1)){
+    const m = p.match(/^([\p{L}\p{N}_]+)(.*)$/su);
+    if (m && nomi.has(m[1].toLowerCase())){
+      nellElenco.add(m[1].toLowerCase());
+      if (!messo){ out += '{comandi}'; messo = true; }
+      const resto = m[2];
+      // "(solo sub)" o "{…}" fanno parte del comando; altro testo attaccato (es. "👾Minigiochi:") resta dov'era
+      if (resto && !/^\s*[({]/.test(resto)) out += resto.replace(/^\s+/, '');
+    } else out += '❗️' + p;
+  }
+  if (!messo) return false;
+  // i comandi che non erano nell'elenco scritto a mano restano nascosti (si possono mostrare con la spunta)
+  S.comandi.forEach(c => { const n = normCmd(c.c).replace(/^!/, ''); if (n && n !== 'comandi' && !nellElenco.has(n)) c.lista = false; });
+  cmd.r = out;
+  return true;
+}
+function componiRisposta(modello, utente, resto, piattaforma, attuale = ''){
   const casuale = (a, b) => { if (b < a) [a, b] = [b, a];
     const u = new Uint32Array(1); crypto.getRandomValues(u); return a + (u[0] % (b - a + 1)); };
   const bersaglio = (String(resto || '').split(/\s+/)[0] || '').replace(/^@+/, '') || utente;
@@ -1820,7 +1860,8 @@ function componiRisposta(modello, utente, resto, piattaforma){
     .replace(/\{bersaglio\}/gi, bersaglio || '')
     .replace(/\{testo\}/gi, String(resto || ''))
     .replace(/\{piattaforma\}/gi, String(piattaforma || '').toLowerCase() === 'kick' ? 'Kick' : 'Twitch')
-    .slice(0, 480);
+    .replace(/\{comandi\}/gi, () => elencoComandi(S.comandi, attuale))
+    .slice(0, 1800);
 }
 // avviso se ci sono risposte in chat ma Twitch non ha il permesso di scrivere
 function aggChatCmd(){
@@ -2220,7 +2261,7 @@ function applicaImpostazioni(U, pagina){
     S.riscattabili = Object.entries(U.riscattabili).map(([nome, file]) => ({ nome, file: file || '', img: img[nome] || '', piatt: pt[nome] || 'tutte',
       vol: vo[nome] ?? 1, zoom: zo[nome] ?? 1, tts: !!tt[nome], chi: ch[nome] || 'tutti', esclusi: ex[nome] || '', ...(sc[nome] !== undefined ? { scritta: !!sc[nome] } : {}) }));
   }
-  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '', v: x.v ?? 1, z: x.z ?? 1, x: x.x || '' }));
+  if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '', v: x.v ?? 1, z: x.z ?? 1, x: x.x || '', ...(x.l === false ? { lista: false } : {}) }));
   if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
   if (U.emote && typeof U.emote === 'object') S.emote = { ...PREDEFINITE.emote, ...U.emote };
   if (U.effetti && typeof U.effetti === 'object') S.effetti = { ...U.effetti };
@@ -2668,7 +2709,9 @@ $('usaCodiceApp').onclick = () => usaCodiceApp($('codiceApp').value);
 mostraApp();
 
 // ---------- AVVIO ----------
+const comandiMigrati = migraComandi();   // !comandi scritto a mano → {comandi} (una volta sola)
 disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); salva();
+if (comandiMigrati) setTimeout(() => alert('📋 !comandi ora si aggiorna da solo: nella sua risposta ho messo {comandi} al posto dei comandi di CuzziBot (quelli degli altri bot sono rimasti).\n\nPremi 💾 Salva per mandarlo in live.'), 800);
 mostraTab(inApp && !ghToken ? 'collegamenti' : (mem.get('tab') || 'collegamenti'));
 if (dispositivoNuovo) recuperaDalSito(true).then(ok => { if (ok) location.reload(); });
 aggiornaKick();

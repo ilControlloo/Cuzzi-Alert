@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-29a';
+const VERSIONE = '2026-12-29b';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -754,9 +754,15 @@ const VERSIONE = '2026-12-29a';
     const risposta = String(cmd.r || '').trim();
     if (risposta){
       const resto = String(testo).trim().slice(String(testo).trim().split(/\s+/)[0].length).trim();
-      const frase = componiRisposta(risposta, nome, resto, piattaforma);
+      const frase = componiRisposta(risposta, nome, resto, piattaforma, parola);
       if (ANTEPRIMA) accoda({ id: 'risp-' + id, tipo: 'info', titolo: '💬 Risposta in chat', nome: frase, dettaglio: parola, piattaforma });
-      else scriviInChat(frase, piattaforma, 'cmd-' + id);
+      else (async () => {
+        const parti = dividiMessaggio(frase);
+        for (let k = 0; k < parti.length; k++){
+          await scriviInChat(parti[k], piattaforma, 'cmd-' + id + (parti.length > 1 ? '-' + k : ''));
+          if (k < parti.length - 1) await attendi(700);
+        }
+      })();
     }
     // senza suono né animazione (ma con la risposta) non serve l'alert a schermo
     if (risposta && !cmd.s && !cmd.a) return;
@@ -765,7 +771,25 @@ const VERSIONE = '2026-12-29a';
   // risposta di un comando (uguale in index.html):
   // {utente} chi lo usa · {bersaglio} chi è scritto dopo il comando (o chi lo usa) · {testo} quello scritto dopo
   // {numero} da 1 a 100 · {numero:5-50} · {scegli:sì|no|forse} · {piattaforma}
-  function componiRisposta(modello, utente, resto, piattaforma){
+  // {comandi}: l'elenco aggiornato dei comandi di CuzziBot, nel formato ❗️nome (uguale in index.html)
+  function elencoComandi(lista, attuale){
+    const nota = { sub: ' (solo sub)', mod: ' (solo mod)' };
+    return (lista || []).filter(c => c && c.c && normCmd(c.c) !== attuale && c.l !== false && c.lista !== false && c.chi !== 'streamer')
+      .map(c => '❗️' + normCmd(c.c).replace(/^!/, '') + (nota[c.chi] || '')).join('');
+  }
+  // messaggio lungo → più messaggi (la chat accetta circa 500 caratteri), tagliando tra un comando e l'altro
+  function dividiMessaggio(t, max = 450){
+    t = String(t || ''); if (t.length <= max) return [t];
+    const pezzi = t.split(/(?=❗)/), out = []; let cur = '';
+    for (const p of pezzi){
+      if ((cur + p).length > max && cur){ out.push(cur); cur = ''; }
+      cur += p;
+      while (cur.length > max){ out.push(cur.slice(0, max)); cur = cur.slice(max); }
+    }
+    if (cur) out.push(cur);
+    return out.slice(0, 4);
+  }
+  function componiRisposta(modello, utente, resto, piattaforma, attuale = ''){
     const casuale = (a, b) => { if (b < a) [a, b] = [b, a];
       const u = new Uint32Array(1); (window.crypto || crypto).getRandomValues(u); return a + (u[0] % (b - a + 1)); };
     const bersaglio = (String(resto || '').split(/\s+/)[0] || '').replace(/^@+/, '') || utente;
@@ -776,7 +800,8 @@ const VERSIONE = '2026-12-29a';
       .replace(/\{bersaglio\}/gi, bersaglio || '')
       .replace(/\{testo\}/gi, String(resto || ''))
       .replace(/\{piattaforma\}/gi, String(piattaforma || '').toLowerCase() === 'kick' ? 'Kick' : 'Twitch')
-      .slice(0, 480);
+      .replace(/\{comandi\}/gi, () => elencoComandi(C.comandi, attuale))
+      .slice(0, 1800);
   }
   // "!premi A, B, C" · "!premi 3 Testo" · "!premi reset" · "!premi" (mostra i premi)
   function cambiaPremi(resto, nome, piattaforma, id){
