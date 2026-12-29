@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-26T20:40:47.528Z",
+ "salvato": "2026-12-29T21:29:16.112Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -74,6 +74,10 @@
    "Santa Cuzzi👼🏼": false,
    "Evil Cuzzi👹": false
   },
+  "riscattabiliZoom": {},
+  "zoomAnim": {},
+  "alertScritta": {},
+  "scrittaZoom": 1,
   "volumi": {
    "follow": 1,
    "sub": 1,
@@ -158,7 +162,7 @@
     "a": "",
     "chi": "tutti",
     "cd": 30,
-    "r": "❗️lore❗️discord❗️social❗️cuzzimma❗️404❗️nina❗️vabene❗️schiuma❗️ultimacena❗️sedile❗️batteria❗️si❗️no❗️puntipatente❗️tassoalcolemico❗️meteo {nome città}❗️domenica (solo sub)❗️28cm👾Minigiochi:❗️coinflip {head/tail} {puntata}❗️scramble❗️trivia❗️quiz"
+    "r": "❗️lore❗️discord❗️social❗️cuzzimma❗️404{comandi}❗️meteo {nome città}❗️domenica (solo sub)👾Minigiochi:❗️coinflip {head/tail} {puntata}❗️scramble❗️trivia❗️quiz"
    },
    {
     "c": "!puntipatente",
@@ -196,7 +200,8 @@
     "a": "",
     "chi": "tutti",
     "cd": 30,
-    "r": "https://www.cdkeyit.it/giveaway/ilcontrolloo/capodanno/hgI6r-356220411/"
+    "r": "https://www.cdkeyit.it/giveaway/ilcontrolloo/capodanno/hgI6r-356220411/",
+    "l": false
    },
    {
     "c": "!28cm",
@@ -212,7 +217,7 @@
    "stile": "mix",
    "grandezza": 90,
    "durata": 4,
-   "maxSchermo": 10,
+   "maxSchermo": 5,
    "maxPerMessaggio": 6,
    "combo": true,
    "emoji": true,
@@ -276,7 +281,27 @@
    "resta": 6,
    "voce": true,
    "chat": true,
-   "msgChat": "🎡 La ruota ha deciso! {utente} ha vinto: {premio}"
+   "msgChat": "🎡 La ruota ha deciso! {utente} ha vinto: {premio}",
+   "volSpicchi": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "zoomSpicchi": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
   },
   "ttsBits": true,
   "ttsMin": 1,
@@ -284,7 +309,30 @@
   "ttsNome": false,
   "ttsVel": 1,
   "ttsMax": 150,
-  "ttsVietate": "negro, negri, frocio, froci, troia, puttana, zoccola, ricchione "
+  "ttsVietate": "negro, negri, frocio, froci, troia, puttana, zoccola, ricchione ",
+  "ttsVolume": 1,
+  "esclusi": "",
+  "riscattabiliChi": {},
+  "riscattabiliEsclusi": {},
+  "mod": {
+   "attiva": false,
+   "twitch": "",
+   "kick": "",
+   "mod": false,
+   "durataMin": 10,
+   "timeout": {
+    "c": "!timeout",
+    "r": "⏱️ {bersaglio} è in timeout per {durata} (da {utente})"
+   },
+   "ban": {
+    "c": "!ban",
+    "r": "🔨 {bersaglio} è stato bannato da {utente}"
+   },
+   "unban": {
+    "c": "!unban",
+    "r": "✅ {bersaglio} è stato sbannato da {utente}"
+   }
+  }
  },
  "pagina": {
   "clientId": "5ly13axf59gcb5fhpzthn4v7so6u6x"
