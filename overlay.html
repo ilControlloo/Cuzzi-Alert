@@ -123,7 +123,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-30c';
+const VERSIONE = '2026-12-30d';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -344,7 +344,14 @@ const VERSIONE = '2026-12-30c';
   }
   // iOS può rifiutare l'avvio (es. Risparmio energetico attivo): riprovo un paio di volte e lo scrivo nel registro
   function avviaVideo(v, file, tentativi = 3){
-    v.controls = false;
+    v.controls = false; v.preload = 'auto';
+    if (tentativi === 3) setTimeout(() => {   // dopo 2,5 s: il video sta andando davvero?
+      if (!v.isConnected && !v._suCanvas) return;
+      if (v.paused || v.currentTime === 0)
+        log('⚠️ Animazione ferma: ' + file + ' (pronto: ' + v.readyState + '/4, in pausa: ' + v.paused + ', secondi: ' + v.currentTime.toFixed(1) +
+          ') · l\'iPhone non fa partire i video: spegni il Risparmio energetico');
+      else log('Animazione in riproduzione ✔ ' + file);
+    }, 2500);
     v.play().catch(e => {
       if (tentativi > 1) return setTimeout(() => avviaVideo(v, file, tentativi - 1), 400);
       log('Video bloccato dall\'iPhone (' + (e && e.name || 'errore') + '): ' + file + ' · se è attivo il Risparmio energetico, spegnilo');
@@ -368,7 +375,7 @@ const VERSIONE = '2026-12-30c';
           v.addEventListener('loadeddata', () => { cv.style.display = ''; });
           v.src = url; avviaVideo(v, file);
           cv.pause = () => { v.pause(); cv.ferma(); };
-          cv._video = v; cv._doppio = eff.modo === 'doppio';
+          cv._video = v; cv._doppio = eff.modo === 'doppio'; v._suCanvas = true;
           return cv;
         }
         log('Trasparenza non disponibile (WebGL assente): mostro il video così com\'è');
@@ -969,6 +976,12 @@ const VERSIONE = '2026-12-30c';
     };
     connetti();
   }
+
+  // in Safari i video con audio partono solo dopo un tocco: toccando lo schermo riparte ciò che è fermo
+  document.addEventListener('pointerdown', () => {
+    document.querySelectorAll('video').forEach(v => { if (v.paused) v.play().catch(() => {}); });
+    document.querySelectorAll('canvas').forEach(c => { if (c._video && c._video.paused) c._video.play().catch(() => {}); });
+  });
 
   // Funzione pubblica per i test (pagina di configurazione)
   window.addEventListener('message', e => {
