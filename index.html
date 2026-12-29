@@ -463,10 +463,40 @@
         <code>{comandi}</code> l'elenco di tutti i comandi qui sotto, sempre aggiornato, nel formato ❗️nome (quelli “Solo sub” con “(solo sub)”).
         Ogni comando ha la spunta 📋 per toglierlo dall'elenco. Se l'elenco è lungo, la risposta viene divisa in più messaggi.<br>
         Esempio: <code>🔋 {bersaglio} ha il {numero}% di batteria!</code><br>
-        La risposta la scrive l'account di Sofia nella chat di <b>Twitch</b> (in quella di Kick non si può scrivere da qui).
+        La risposta la scrive l'account di Sofia nella chat da cui arriva il comando (su Kick serve “Collega Kick al bot”).
         Se il comando ha solo la risposta, a schermo non compare niente.</p>
     </details>
     <label class="toggle" style="margin-top:12px"><input type="checkbox" id="riquadroCmd"> Mostra anche il riquadro a schermo per i comandi (se spento: solo suono e animazione)</label>
+  </div>
+
+  <!-- MODERAZIONE -->
+  <div class="card" data-tab="comandi" id="cardMod">
+    <h2>🛡️ Moderazione</h2>
+    <p class="aiuto">Comandi per dare il <b>timeout</b>, <b>bannare</b> e <b>sbannare</b> qualcuno dalla chat.
+      Li possono usare <b>solo Sofia e le persone che scrivi qui sotto</b>, anche se non sono moderatori del canale.
+      Il bot lo fa con l'account di Sofia, nella chat (Twitch o Kick) dove è stato scritto il comando.</p>
+    <label class="toggle"><input type="checkbox" id="modAttiva"> Attiva i comandi di moderazione</label>
+    <div id="modCorpo">
+      <label for="modTwitch">🟣 Chi può usarli su Twitch</label>
+      <input id="modTwitch" type="text" placeholder="es. mario, @luigi" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="modKick">🟢 Chi può usarli su Kick</label>
+      <input id="modKick" type="text" placeholder="es. mario, @luigi" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p class="aiuto">Nomi separati da virgola, con o senza @. Twitch e Kick sono separati perché lo stesso nome
+        può essere di due persone diverse. Sofia può sempre. Chi è in queste liste (e Sofia) non può essere bannato con il bot.</p>
+      <label class="toggle"><input type="checkbox" id="modMod"> Anche tutti i moderatori del canale (con la spada in chat)</label>
+      <div id="modComandi"></div>
+      <label for="modDurata">⏱️ Durata del timeout se non la scrivono (minuti)</label>
+      <input id="modDurata" type="number" min="1" max="10080" step="1">
+      <details class="come"><summary>Come si usano?</summary>
+        <p class="aiuto"><code>!timeout @mario</code> timeout con la durata qui sopra ·
+          <code>!timeout @mario 30s</code> · <code>10m</code> · <code>2h</code> · <code>1d</code> (un numero da solo sono secondi, come su Twitch)<br>
+          <code>!timeout @mario 10m spam</code> anche con il motivo · <code>!ban @mario motivo</code> · <code>!unban @mario</code> toglie ban e timeout<br>
+          Nella risposta puoi usare <code>{utente}</code> chi l'ha usato · <code>{bersaglio}</code> chi è stato colpito ·
+          <code>{durata}</code> · <code>{motivo}</code>. Se la lasci vuota il bot non scrive niente.<br>
+          Su Kick il timeout va a minuti (da 1 minuto a 7 giorni); su Twitch al massimo 14 giorni.</p>
+      </details>
+      <div id="modPermessi" class="serverBox"></div>
+    </div>
   </div>
 
   <!-- RUOTA DELLA FORTUNA -->
@@ -691,7 +721,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-29b';
+const VERSIONE = '2026-12-30a';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -713,6 +743,10 @@ const PREDEFINITE = {
   effetti: {},       // { 'video.mp4': { modo: 'verde'|'doppio', colore, tol, morb } }
   comandi: [],       // [{c:'!sirena', file, img, chi:'tutti', cd:30}]
   comandiRiquadro: false,
+  mod: { attiva: false, twitch: '', kick: '', mod: false, durataMin: 10,
+         timeout: { c: '!timeout', r: '⏱️ {bersaglio} è in timeout per {durata} (da {utente})' },
+         ban: { c: '!ban', r: '🔨 {bersaglio} è stato bannato da {utente}' },
+         unban: { c: '!unban', r: '✅ {bersaglio} è stato sbannato da {utente}' } },
   ruota: { attiva: true, spicchi: ['Premio 1','Premio 2','Premio 3','Premio 4','Premio 5','Premio 6'], img: '',
            colori: [], suoniSpicchi: [], animSpicchi: [], comando: '!ruota', chi: 'mod', cd: 10, cmdPremi: '!premi', chiPremi: 'mod',
            premio: '', suonoGiro: '', suonoFine: '', durata: 7, resta: 6, voce: false,
@@ -736,6 +770,9 @@ if (!Array.isArray(S.riscattabili)) S.riscattabili = [];
 if (!Array.isArray(S.comandi)) S.comandi = [];
 if (!S.effetti || typeof S.effetti !== 'object') S.effetti = {};
 S.ruota = { ...PREDEFINITE.ruota, ...(S.ruota || {}) };
+const unisciMod = m => { m = m && typeof m === 'object' ? m : {}; const P = PREDEFINITE.mod;
+  return { ...P, ...m, timeout: { ...P.timeout, ...(m.timeout || {}) }, ban: { ...P.ban, ...(m.ban || {}) }, unban: { ...P.unban, ...(m.unban || {}) } }; };
+S.mod = unisciMod(S.mod);
 if (!Array.isArray(S.ruota.spicchi) || S.ruota.spicchi.length < 2) S.ruota.spicchi = [...PREDEFINITE.ruota.spicchi];
 if (!Array.isArray(S.ruota.colori)) S.ruota.colori = [];
 if (!Array.isArray(S.ruota.suoniSpicchi)) S.ruota.suoniSpicchi = [];
@@ -807,7 +844,10 @@ function perOverlay(){
              zoomSpicchi: S.ruota.spicchi.map((x, i) => S.ruota.zoomSpicchi[i] ?? 1) },
     ttsBits: S.ttsBits, ttsMin: Number(S.ttsMin) || 1, ttsMotore: S.ttsMotore, ttsNome: S.ttsNome,
     ttsVel: S.ttsVel, ttsMax: S.ttsMax, ttsVietate: S.ttsVietate, ttsVolume: S.ttsVolume ?? 1,
-    esclusi: S.esclusi || '', riscattabiliChi: riscChi, riscattabiliEsclusi: riscEscl
+    esclusi: S.esclusi || '', riscattabiliChi: riscChi, riscattabiliEsclusi: riscEscl,
+    mod: { attiva: !!S.mod.attiva, twitch: String(S.mod.twitch || '').trim(), kick: String(S.mod.kick || '').trim(), mod: !!S.mod.mod,
+      durataMin: Math.min(10080, Math.max(1, Number(S.mod.durataMin) || 10)),
+      ...Object.fromEntries(['timeout', 'ban', 'unban'].map(a => [a, { c: normCmd(S.mod[a].c), r: String(S.mod[a].r ?? '') }])) }
   };
 }
 function linkOverlay(debug){
@@ -928,7 +968,7 @@ function linkAccesso(redirectUri = 'http://localhost'){
   u.searchParams.set('response_type','token');
   u.searchParams.set('client_id', id);
   u.searchParams.set('redirect_uri', redirectUri);
-  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat');
+  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat moderator:manage:banned_users');
   u.searchParams.set('force_verify','true');
   return u.toString();
 }
@@ -980,7 +1020,7 @@ $('collegaTwServer').onclick = async () => {
   u.searchParams.set('response_type', 'code');
   u.searchParams.set('client_id', id);
   u.searchParams.set('redirect_uri', SERVER_TW + '/callback');
-  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat');
+  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat moderator:manage:banned_users');
   u.searchParams.set('force_verify', 'true');
   u.searchParams.set('state', st);
   location.href = u.toString();
@@ -988,6 +1028,7 @@ $('collegaTwServer').onclick = async () => {
 async function mostraServer(){
   $('twServerAttivo').style.display = twChiave && twServerOk ? '' : 'none';
   $('twServerSetup').style.display = twChiave && twServerOk ? 'none' : '';
+  statoPermessiMod();
   if (twChiave && twServerOk) return;
   try {
     const j = await (await fetch(SERVER_TW, { cache: 'no-store' })).json();
@@ -1006,12 +1047,13 @@ async function controllaKickServer(){
     try {
       const r = await fetch(SERVER_KICK + '/token', { method: 'POST', headers: { 'x-chiave': twChiave }, cache: 'no-store' });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) kickServer = { login: j.login || '' };
+      if (r.ok && j.ok) kickServer = { login: j.login || '', scopes: String(j.scopes || '') };
     } catch {}
   }
   $('kickServerAttivo').style.display = kickServer ? '' : 'none';
   $('kickServerSetup').style.display = kickServer ? 'none' : '';
   $('kickServerChi').textContent = kickServer && kickServer.login ? ' come ' + kickServer.login : '';
+  statoPermessiMod();
   if (!kickServer){
     try {
       const j = await (await fetch(SERVER_KICK, { cache: 'no-store' })).json();
@@ -1065,6 +1107,7 @@ async function controllaTwitch(){
   const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers:{ Authorization:'OAuth ' + token } }).catch(() => null);
   if (r && r.ok){
     twInfo = await r.json();
+    setTimeout(statoPermessiMod);
     if (twInfo.login && S.twLogin !== twInfo.login){ S.twLogin = twInfo.login; if ($('twLogin')) $('twLogin').value = twInfo.login; }
     const giorni = twServerOk ? 999 : Math.round(twInfo.expires_in/86400);
     st.className = giorni <= 7 ? 'ko' : 'ok';
@@ -1377,7 +1420,7 @@ async function caricaElencoAudio(){
     audioFiles = usati();
   }
   if (!ghToken && st.className === 'ok') st.textContent += ' · collega GitHub per caricarne di nuovi';
-  disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaEffetti(); controllaRiscattabili();
+  disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); disegnaEffetti(); controllaRiscattabili();
   if ($('eliminaBox').style.display !== 'none') disegnaElimina();
 }
 $('aggiornaAudio').onclick = caricaElencoAudio;
@@ -2264,6 +2307,7 @@ function applicaImpostazioni(U, pagina){
   if (Array.isArray(U.comandi)) S.comandi = U.comandi.map(x => ({ c: x.c || '', file: x.s || '', img: x.a || '', chi: x.chi || 'tutti', cd: x.cd ?? 30, r: x.r || '', v: x.v ?? 1, z: x.z ?? 1, x: x.x || '', ...(x.l === false ? { lista: false } : {}) }));
   if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
   if (U.emote && typeof U.emote === 'object') S.emote = { ...PREDEFINITE.emote, ...U.emote };
+  if (U.mod && typeof U.mod === 'object') S.mod = unisciMod(U.mod);
   if (U.effetti && typeof U.effetti === 'object') S.effetti = { ...U.effetti };
   if (pagina && pagina.clientId && !S.clientId) S.clientId = pagina.clientId;
 }
@@ -2708,9 +2752,62 @@ $('incollaCodiceApp').onclick = async () => {
 $('usaCodiceApp').onclick = () => usaCodiceApp($('codiceApp').value);
 mostraApp();
 
+// ---------- MODERAZIONE ----------
+const MOD_NOMI = { timeout: '⏱️ Timeout', ban: '🔨 Ban', unban: '✅ Unban' };
+function disegnaMod(){
+  const m = S.mod;
+  $('modAttiva').checked = !!m.attiva; $('modCorpo').style.display = m.attiva ? '' : 'none';
+  $('modTwitch').value = m.twitch || ''; $('modKick').value = m.kick || ''; $('modMod').checked = !!m.mod;
+  $('modDurata').value = m.durataMin || 10;
+  const box = $('modComandi'); box.innerHTML = '';
+  ['timeout', 'ban', 'unban'].forEach(a => {
+    const riga = document.createElement('div'); riga.className = 'riga';
+    const t = document.createElement('div'); t.className = 'titoloAlert'; t.style.cssText = 'display:block;width:100%;font-weight:700;margin-bottom:4px'; t.textContent = MOD_NOMI[a];
+    const l1 = document.createElement('label'); l1.textContent = 'Comando';
+    const c = document.createElement('input'); c.type = 'text'; c.value = m[a].c || ''; c.placeholder = '!' + a;
+    c.autocomplete = 'off'; c.autocapitalize = 'off'; c.spellcheck = false;
+    c.oninput = () => { m[a].c = c.value; salva(); };
+    const l2 = document.createElement('label'); l2.textContent = 'Risposta in chat';
+    const r = document.createElement('input'); r.type = 'text'; r.value = m[a].r ?? ''; r.placeholder = '(vuota: il bot non scrive niente)';
+    r.oninput = () => { m[a].r = r.value; salva(); };
+    riga.append(t, l1, c, l2, r); box.append(riga);
+  });
+  statoPermessiMod();
+}
+$('modAttiva').onchange = e => { S.mod.attiva = e.target.checked; $('modCorpo').style.display = S.mod.attiva ? '' : 'none'; salva(); statoPermessiMod(); };
+$('modTwitch').oninput = e => { S.mod.twitch = e.target.value; salva(); };
+$('modKick').oninput = e => { S.mod.kick = e.target.value; salva(); };
+$('modMod').onchange = e => { S.mod.mod = e.target.checked; salva(); };
+$('modDurata').oninput = e => { S.mod.durataMin = Math.min(10080, Math.max(1, Number(e.target.value) || 10)); salva(); };
+// il bot ha il permesso di bannare? (Twitch: dalla chiave; Kick: dal server)
+function statoPermessiMod(){
+  const box = $('modPermessi'); if (!box) return;
+  const tw = !!(twInfo && (twInfo.scopes || []).includes('moderator:manage:banned_users'));
+  const twCol = !!(twChiave && twServerOk);
+  const kk = !!(kickServer && String(kickServer.scopes || '').includes('moderation:ban'));
+  const riga = (ok, testo) => `<div class="${ok ? 'ok' : 'avviso'}" style="margin:4px 0">${testo}</div>`;
+  box.innerHTML = '<h3>🔑 Permesso del bot</h3>' +
+    (twCol ? riga(tw, tw ? '🟣 Twitch: il bot può bannare ✔' : '🟣 Twitch: manca il permesso di bannare. Premi qui sotto e accedi con l\'account di Sofia (il link di Moblin/OBS non cambia).')
+           : riga(false, '🟣 Twitch: prima fai il “Collegamento permanente” nella scheda 🔗 Collegamenti.')) +
+    (kickServer ? riga(kk, kk ? '🟢 Kick: il bot può bannare ✔' : '🟢 Kick: manca il permesso di bannare. Premi qui sotto e accedi con l\'account di Sofia.')
+                : riga(false, '🟢 Kick: per usarli anche su Kick prima fai “Collega Kick al bot” nella scheda 🔗 Collegamenti.'));
+  if (twCol && !tw){ const b = document.createElement('button'); b.type = 'button'; b.textContent = '🟣 Dai il permesso su Twitch'; b.onclick = () => $('collegaTwServer').click(); box.append(b); }
+  if (kickServer && !kk){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '🟢 Dai il permesso su Kick';
+    b.onclick = () => {
+      if (!($('kickClientId').value || '').trim()){
+        alert('Su questo telefono non c\'è il Client ID dell\'app Kick: incollalo nel punto 3 della sezione Kick e premi “Collega Kick al bot”.');
+        $('kickServerSetup').style.display = ''; mostraTab('collegamenti'); $('kickClientId').focus(); return;
+      }
+      $('collegaKickServer').click();
+    };
+    box.append(b);
+  }
+}
+
 // ---------- AVVIO ----------
 const comandiMigrati = migraComandi();   // !comandi scritto a mano → {comandi} (una volta sola)
-disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); salva();
+disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); salva();
 if (comandiMigrati) setTimeout(() => alert('📋 !comandi ora si aggiorna da solo: nella sua risposta ho messo {comandi} al posto dei comandi di CuzziBot (quelli degli altri bot sono rimasti).\n\nPremi 💾 Salva per mandarlo in live.'), 800);
 mostraTab(inApp && !ghToken ? 'collegamenti' : (mem.get('tab') || 'collegamenti'));
 if (dispositivoNuovo) recuperaDalSito(true).then(ok => { if (ok) location.reload(); });

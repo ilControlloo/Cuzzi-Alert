@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-29b';
+const VERSIONE = '2026-12-30a';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -729,14 +729,97 @@ const VERSIONE = '2026-12-29b';
     }
     ultimoUso[chiave] = ora; return true;
   }
+  // ---------- MODERAZIONE: !timeout / !ban / !unban, solo per chi è nella lista ----------
+  // info = { login, slug, userId } dalla chat: su Twitch conta il nome di accesso (non quello mostrato)
+  const idUtenti = new Map();   // "twitch:mario" → id visto in chat (per Kick evita una ricerca)
+  const MOD_AZIONI = ['timeout', 'ban', 'unban'];
+  const MOD_RISPOSTE = { timeout: '⏱️ {bersaglio} è in timeout per {durata} (da {utente})',
+    ban: '🔨 {bersaglio} è stato bannato da {utente}', unban: '✅ {bersaglio} è stato sbannato da {utente}' };
+  function azioneMod(parola){
+    const m = C.mod || {};
+    if (!m.attiva) return '';
+    return MOD_AZIONI.find(a => m[a] && normCmd(m[a].c) && normCmd(m[a].c) === parola) || '';
+  }
+  function puoModerare(p, nome, lv, info){
+    if (lv >= 4) return true;   // Sofia
+    const m = C.mod || {};
+    if (m.mod && lv >= 3) return true;
+    const lista = listaNomi(p === 'kick' ? m.kick : m.twitch);
+    const chi = p === 'kick' ? [info.login, info.slug, nome] : [info.login || nome];
+    return chi.some(x => x && lista.has(String(x).toLowerCase()));
+  }
+  // "30s" "10m" "10" (secondi, come su Twitch) "2h" "1d"/"1g"
+  function leggiDurata(t){
+    const m = String(t || '').toLowerCase().match(/^(\d+(?:[.,]\d+)?)(s|sec|secondi?|m|min|minuti?|h|ore?|d|g|giorni?)?$/);
+    if (!m) return 0;
+    const n = parseFloat(m[1].replace(',', '.')), u = m[2] || 's';
+    return Math.round(n * (/^s/.test(u) ? 1 : /^m/.test(u) ? 60 : /^[ho]/.test(u) ? 3600 : 86400));
+  }
+  function testoDurata(s){
+    s = Math.round(Number(s) || 0);
+    if (s >= 86400 && s % 86400 === 0) return s / 86400 + (s === 86400 ? ' giorno' : ' giorni');
+    if (s >= 3600 && s % 3600 === 0) return s / 3600 + (s === 3600 ? ' ora' : ' ore');
+    if (s >= 60 && s % 60 === 0) return s / 60 + (s === 60 ? ' minuto' : ' minuti');
+    return s + ' secondi';
+  }
+  async function moderazione(azione, piattaforma, nome, testo, lv, id, info){
+    const m = C.mod || {}, cfg = m[azione] || {}, p = String(piattaforma || '').toLowerCase();
+    const scrivi = (t, k = '') => { if (t) scriviInChat(t, piattaforma, 'mod-' + id + k); };
+    const parti = String(testo).trim().split(/\s+/).slice(1);
+    const bersaglio = String(parti.shift() || '').replace(/^@+/, '');
+    if (!bersaglio){
+      scrivi('🛡️ Si scrive: ' + normCmd(cfg.c) + ' @nome' + (azione === 'timeout' ? ' 10m' : '') + (azione === 'unban' ? '' : ' motivo'));
+      return;
+    }
+    let durata = 0;
+    if (azione === 'timeout'){ durata = leggiDurata(parti[0]); if (durata) parti.shift(); else durata = Math.max(1, Number(m.durataMin) || 10) * 60; }
+    const motivo = parti.join(' ').slice(0, 100);
+    const b = bersaglio.toLowerCase(), io = String(info.login || nome).toLowerCase();
+    if (azione !== 'unban'){
+      if (b === io){ log('Moderazione: ' + nome + ' ha provato su se stesso'); return; }
+      if (b === String(C.twLogin || '').toLowerCase() || listaNomi(m.twitch).has(b) || listaNomi(m.kick).has(b)){
+        scrivi('🛡️ ' + bersaglio + ' è protetto: non si può usare su Sofia o su chi ha i comandi di moderazione'); return;
+      }
+    }
+    if (ANTEPRIMA){
+      accoda({ id: 'mod-' + id, tipo: 'info', titolo: '🛡️ Moderazione (anteprima, non fatto)', nome: azione + ' ' + bersaglio + (durata ? ' · ' + testoDurata(durata) : ''), dettaglio: 'da ' + nome, piattaforma });
+      return;
+    }
+    if (!twChiave){ log('Moderazione: serve il collegamento del bot (pagina → Collegamenti), non posso fare ' + azione + ' a ' + bersaglio); return; }
+    try {
+      const r = await fetch((p === 'kick' ? SERVER_KICK : SERVER_TW) + '/mod', { method: 'POST',
+        headers: { 'x-chiave': twChiave, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ azione, utente: bersaglio, user_id: idUtenti.get(p + ':' + b) || '', durata,
+          motivo: motivo || ('da ' + nome + ' con CuzziBot'), id: String(id) }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.doppione){ log('Moderazione: già fatta da un\'altra copia dell\'overlay (OBS/Moblin) ✔'); return; }
+      if (r.ok && j.ok){
+        log('Moderazione: ' + azione + ' a ' + bersaglio + ' fatto ✔ (da ' + nome + ')');
+        scrivi(String(cfg.r ?? MOD_RISPOSTE[azione]).replace(/\{utente\}/gi, nome).replace(/\{bersaglio\}/gi, j.utente || bersaglio)
+          .replace(/\{durata\}/gi, testoDurata(j.durata || durata)).replace(/\{motivo\}/gi, motivo || '-').slice(0, 480));
+        return;
+      }
+      log('Moderazione: ' + azione + ' a ' + bersaglio + ' non riuscito (' + (j.errore || r.status) + ')');
+      scrivi('⚠️ ' + ({ timeout: 'Timeout', ban: 'Ban', unban: 'Unban' })[azione] + ' di ' + bersaglio + ' non riuscito: ' + (j.errore || 'errore ' + r.status));
+    } catch (e){ log('Moderazione: server CuzziBot non raggiungibile (' + e.message + ')'); }
+  }
+
   // ogni messaggio di chat (Twitch o Kick) passa da qui
-  function messaggioChat(piattaforma, nome, testo, badge, id){
+  function messaggioChat(piattaforma, nome, testo, badge, id, info = {}){
     const lv = livello(badge || {});
-    ruoli.set(String(piattaforma || '').toLowerCase() + ':' + String(nome || '').toLowerCase(), lv);
+    const pp = String(piattaforma || '').toLowerCase();
+    ruoli.set(pp + ':' + String(nome || '').toLowerCase(), lv);
     if (ruoli.size > 3000) ruoli.clear();
+    if (info.userId){ for (const n of [info.login, info.slug, nome]) if (n) idUtenti.set(pp + ':' + String(n).toLowerCase(), String(info.userId)); }
+    if (idUtenti.size > 5000) idUtenti.clear();
     const parola = normCmd(String(testo || '').trim().startsWith('!') ? testo : '');
     if (!parola) return;
     if (lv < 4 && escluso(nome)){ log('Comandi: ' + nome + ' è escluso dal bot'); return; }
+    const azione = azioneMod(parola);
+    if (azione){
+      if (!puoModerare(pp, nome, lv, info)){ log('Moderazione: ' + nome + ' non è tra chi può usare ' + parola); return; }
+      moderazione(azione, piattaforma, nome, testo, lv, id, info); return;
+    }
     if (C.ruota && C.ruota.cmdPremi && parola === normCmd(C.ruota.cmdPremi)){
       if (lv < (RICHIESTO[C.ruota.chiPremi] || 3)){ log('Premi ruota: ' + nome + ' non può cambiarli'); return; }
       return cambiaPremi(String(testo).trim().slice(String(testo).trim().split(/\s+/)[0].length).trim(), nome, piattaforma, id);
@@ -852,7 +935,7 @@ const VERSIONE = '2026-12-29b';
           mod: tags.mod === '1' || /(^|,)moderator\//.test(b),
           vip: /(^|,)vip\//.test(b) || tags.vip === '1',
           sub: tags.subscriber === '1' || /(^|,)(subscriber|founder)\//.test(b)
-        }, tags.id || ('t' + Date.now() + Math.random()));
+        }, tags.id || ('t' + Date.now() + Math.random()), { login: m[2], userId: tags['user-id'] || '' });
       });
       ws.onclose = () => { log('Chat Twitch: disconnessa, riprovo tra 5s'); setTimeout(connetti, 5000); };
       ws.onerror = () => {};
@@ -876,7 +959,8 @@ const VERSIONE = '2026-12-29b';
     if (e.data.chatTest){
       const t = e.data.chatTest, lv = t.livello || 'tutti';
       messaggioChat(t.piattaforma || 'TWITCH', t.nome || 'ViewerDiProva', t.testo,
-        { broadcaster: lv === 'streamer', mod: lv === 'mod', sub: lv === 'sub' }, 'test-' + Date.now() + Math.random());
+        { broadcaster: lv === 'streamer', mod: lv === 'mod', sub: lv === 'sub' }, 'test-' + Date.now() + Math.random(),
+        { login: String(t.nome || 'viewerdiprova').toLowerCase(), userId: t.userId || '' });
     }
   });
   window.ultimoRisultatoRuota = () => ultimoRisultatoRuota;
@@ -1177,7 +1261,7 @@ const VERSIONE = '2026-12-29b';
       messaggioChat(P, nomeDi(d.sender?.username, d.sender?.slug), d.content, {
         broadcaster: tipi.includes('broadcaster'), mod: tipi.includes('moderator'),
         vip: tipi.includes('vip') || tipi.includes('og'), sub: tipi.includes('subscriber') || tipi.includes('founder')
-      }, 'k-' + (d.id || Date.now()));
+      }, 'k-' + (d.id || Date.now()), { login: String(d.sender?.username || '').toLowerCase(), slug: d.sender?.slug || '', userId: d.sender?.id || '' });
       return;
     }
     if (/Reward|Redeem/i.test(ev)){
