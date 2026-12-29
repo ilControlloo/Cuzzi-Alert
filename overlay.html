@@ -120,7 +120,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-26c';
+const VERSIONE = '2026-12-29a';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -185,6 +185,12 @@ const VERSIONE = '2026-12-26c';
   function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
   function accoda(a){
+    // riscattabile: prima controllo chi l'ha riscattato (utenti esclusi e livello minimo scelti nella pagina)
+    if (a.tipo === 'premio' && !a.prova && !a._permesso){
+      if (a.id && visti.has(a.id)) return;
+      permessoPremio(a).then(ok => { if (ok) accoda({ ...a, _permesso: true }); });
+      return;
+    }
     if (a.id){ if (visti.has(a.id)) return; visti.add(a.id); if (visti.size > 500) visti.clear(); }
     // riscattabile collegato alla ruota → gira la ruota invece del solito alert
     if (a.tipo === 'premio' && ruotaAttiva() && C.ruota.premio && perPremio({ [C.ruota.premio]: 1 }, a.premio))
@@ -444,7 +450,7 @@ const VERSIONE = '2026-12-26c';
         // se la voce del telefono si blocca senza parlare, la coda riparte comunque
         setTimeout(fine, Math.max(5, frase.length / 8 / (Number(cfg.ttsVel) || 1)) * 1000);
         const u = new SpeechSynthesisUtterance(frase);
-        u.lang = 'it-IT'; u.rate = Number(cfg.ttsVel) || 1; u.volume = Math.max(0, Math.min(1, cfg.volume ?? .8));
+        u.lang = 'it-IT'; u.rate = Number(cfg.ttsVel) || 1; u.volume = Math.max(0, Math.min(1, (cfg.volume ?? .8) * (cfg.ttsVolume ?? 1)));
         const v = speechSynthesis.getVoices().find(v => /^it/i.test(v.lang)); if (v) u.voice = v;
         u.onend = fine; u.onerror = fine;
         speechSynthesis.cancel(); speechSynthesis.speak(u);
@@ -452,7 +458,7 @@ const VERSIONE = '2026-12-26c';
       log('Voce:', frase);
       if (cfg.ttsMotore === 'telefono') return vocePhone();
       const a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=it&q=' + encodeURIComponent(frase));
-      a.volume = Math.max(0, Math.min(1, cfg.volume ?? .8));
+      a.volume = Math.max(0, Math.min(1, (cfg.volume ?? .8) * (cfg.ttsVolume ?? 1)));
       a.playbackRate = Number(cfg.ttsVel) || 1;
       a.onended = fine;
       a.onerror = vocePhone;            // Google non risponde → voce del telefono
@@ -651,12 +657,15 @@ const VERSIONE = '2026-12-26c';
     let aSp = j >= 0 ? ((ru.animSpicchi || [])[j] || '') : '';
     if (sSp && VIDEO_RE.test(sSp) && !aSp){ aSp = sSp; sSp = ''; }
     const videoConAudio = !sSp && aSp && VIDEO_RE.test(aSp);       // video senza suono scelto → si sente il video
-    const volRuota = (C.volumi || {}).ruota ?? 1;
+    const numSp = (arr, k) => { const x = j >= 0 ? (arr || [])[k] : undefined; return (x === undefined || x === null || x === '' || !isFinite(Number(x))) ? 1 : Number(x); };
+    const volRuota = ((C.volumi || {}).ruota ?? 1) * ((sSp || aSp) ? numSp(ru.volSpicchi, j) : 1);
+    const zoomSp = Math.max(.2, Math.min(4, numSp(ru.zoomSpicchi, j)));
     const fine = avviaSuono(videoConAudio ? aSp : (sSp || ru.suonoFine), false, volRuota);
     let animEl = null;
     if (aSp){
       animEl = document.createElement('div'); animEl.className = 'animSpicchio';
       const m = creaAnim(aSp, !videoConAudio);
+      if (zoomSp !== 1) animEl.style.transform = 'scale(' + zoomSp + ')';
       if (m){ animEl.appendChild(m); wrap.appendChild(animEl); }
       if (videoConAudio && m && m.tagName === 'VIDEO' && fine.el)
         fine.el.addEventListener('error', () => { m.volume = volumeFinale(volRuota); m.muted = false; m.currentTime = 0; m.play().catch(() => { m.muted = true; m.play().catch(() => {}); }); });
@@ -679,6 +688,37 @@ const VERSIONE = '2026-12-26c';
 
   // ---------------- COMANDI IN CHAT ----------------
   const RICHIESTO = { tutti: 1, sub: 2, mod: 3, streamer: 4 };
+  // ---------- ACCESSI ----------
+  // livello visto in chat per ogni utente (serve per i riscattabili, che non dicono se uno è sub/mod/vip)
+  const ruoli = new Map();
+  const listaNomi = t => new Set(String(t || '').toLowerCase().split(/[\s,;]+/).map(x => x.replace(/^@+/, '')).filter(Boolean));
+  function escluso(nome, extra){
+    const n = String(nome || '').toLowerCase().replace(/^@+/, '');
+    return !!n && (listaNomi(C.esclusi).has(n) || listaNomi(extra).has(n));
+  }
+  async function permessoPremio(a){
+    const nome = String(a.nome || ''), p = String(a.piattaforma || '').toLowerCase();
+    if (escluso(nome, perPremio(perPiattaforma(C.riscattabiliEsclusi, a.piattaforma), a.premio))){
+      log('Riscattabile “' + a.premio + '”: ' + nome + ' è escluso, non parte'); return false;
+    }
+    const chi = perPremio(perPiattaforma(C.riscattabiliChi, a.piattaforma), a.premio) || 'tutti';
+    const serve = RICHIESTO[chi] || 1;
+    if (serve <= 1) return true;
+    let lv = ruoli.get(p + ':' + nome.toLowerCase()) || 0;
+    if (nome.toLowerCase() === String(C.twLogin || '').toLowerCase()) lv = 4;
+    // Twitch: se non l'ho visto in chat chiedo a Twitch se è abbonato
+    if (lv < 2 && serve === 2 && p === 'twitch' && a.userId && twToken && twUser){
+      try {
+        const r = await fetch(`https://api.twitch.tv/helix/subscriptions?broadcaster_id=${twUser.id}&user_id=${encodeURIComponent(a.userId)}`,
+          { headers: { Authorization: 'Bearer ' + twToken, 'Client-Id': twUser.clientId } });
+        if (r.ok && ((await r.json()).data || []).length) lv = 2;
+      } catch {}
+    }
+    if (lv >= serve) return true;
+    log('Riscattabile “' + a.premio + '”: ' + nome + ' non ha il permesso (serve: ' + chi + ')' +
+      (lv ? '' : ' · mod e VIP vengono riconosciuti dopo che hanno scritto in chat'));
+    return false;
+  }
   const ultimoUso = {};
   const normCmd = c => { c = String(c || '').trim().split(/\s+/)[0].toLowerCase(); return !c ? '' : (c.startsWith('!') ? c : '!' + c); };
   function livello(b){ return b.broadcaster ? 4 : b.mod ? 3 : (b.vip || b.sub) ? 2 : 1; }
@@ -691,9 +731,12 @@ const VERSIONE = '2026-12-26c';
   }
   // ogni messaggio di chat (Twitch o Kick) passa da qui
   function messaggioChat(piattaforma, nome, testo, badge, id){
+    const lv = livello(badge || {});
+    ruoli.set(String(piattaforma || '').toLowerCase() + ':' + String(nome || '').toLowerCase(), lv);
+    if (ruoli.size > 3000) ruoli.clear();
     const parola = normCmd(String(testo || '').trim().startsWith('!') ? testo : '');
     if (!parola) return;
-    const lv = livello(badge || {});
+    if (lv < 4 && escluso(nome)){ log('Comandi: ' + nome + ' è escluso dal bot'); return; }
     if (C.ruota && C.ruota.cmdPremi && parola === normCmd(C.ruota.cmdPremi)){
       if (lv < (RICHIESTO[C.ruota.chiPremi] || 3)){ log('Premi ruota: ' + nome + ' non può cambiarli'); return; }
       return cambiaPremi(String(testo).trim().slice(String(testo).trim().split(/\s+/)[0].length).trim(), nome, piattaforma, id);
@@ -706,6 +749,7 @@ const VERSIONE = '2026-12-26c';
     const cmd = (C.comandi || []).find(c => normCmd(c.c) === parola);
     if (!cmd) return;
     if (lv < (RICHIESTO[cmd.chi] || 1)){ log('Comando ' + parola + ': ' + nome + ' non ha il permesso'); return; }
+    if (lv < 4 && escluso(nome, cmd.x)){ log('Comando ' + parola + ': ' + nome + ' è escluso'); return; }
     if (!puoi(parola, cmd.cd, lv)) return;
     const risposta = String(cmd.r || '').trim();
     if (risposta){
@@ -799,7 +843,8 @@ const VERSIONE = '2026-12-26c';
     // prova di un riscattabile preciso (dalla sua riga nella pagina)
     if (e.data.premioTest){
       const t = e.data.premioTest;
-      accoda({ id: 'test-premio-' + Date.now(), tipo: 'premio', titolo: 'Riscattabile', nome: 'ViewerDiProva', premio: t.premio,
+      // comeVero: passa dai controlli degli accessi (utenti esclusi, chi può farlo partire) come un riscattabile vero
+      accoda({ id: 'test-premio-' + Date.now() + Math.random(), tipo: 'premio', prova: !t.comeVero, titolo: 'Riscattabile', nome: t.nome || 'ViewerDiProva', premio: t.premio,
         input: t.input || '', dettaglio: t.premio + (t.input ? ` · ${t.input}` : ''), piattaforma: t.piattaforma || 'TWITCH' });
     }
     // simula un messaggio di chat: { testo, nome, livello: 'tutti'|'sub'|'mod'|'streamer', piattaforma }
@@ -991,7 +1036,7 @@ const VERSIONE = '2026-12-26c';
         return accoda({ id, tipo: 'raid', titolo: 'Raid in arrivo', nome: e.from_broadcaster_user_name,
           dettaglio: `con ${e.viewers} spettatori`, piattaforma: P });
       case 'channel.channel_points_custom_reward_redemption.add':
-        return accoda({ id, tipo: 'premio', titolo: 'Riscattabile', nome: e.user_name, premio: e.reward.title, input: e.user_input || '',
+        return accoda({ id, tipo: 'premio', titolo: 'Riscattabile', nome: e.user_name, userId: e.user_id, premio: e.reward.title, input: e.user_input || '',
           dettaglio: e.reward.title + (e.user_input ? ` · ${e.user_input}` : ''), piattaforma: P });
     }
   }
