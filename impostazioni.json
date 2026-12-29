@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-29T22:04:15.916Z",
+ "salvato": "2026-12-29T22:05:43.103Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -318,7 +318,7 @@
   "riscattabiliEsclusi": {},
   "mod": {
    "attiva": true,
-   "twitch": "ilControlloo",
+   "twitch": "ilcontrolloo",
    "kick": "ilcontrollo",
    "mod": false,
    "durataMin": 10,
