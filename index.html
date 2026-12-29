@@ -284,7 +284,7 @@
           <li>Copia il <b>Client ID</b> della app e incollalo qui sopra.</li>
         </ol>
       </details>
-      <button id="collegaTwitch" type="button">🔗 Collega Twitch</button>
+      <button id="collegaTwitch" type="button">🔒 Collega Twitch</button>
       <p class="aiuto">Si apre Twitch: accedi, premi <b>Autorizza</b> e torni qui da sola, già collegata.</p>
       <details class="come"><summary>Il pulsante dà errore? Metodo alternativo</summary>
         <p class="aiuto">Usa questo se nella app Twitch hai solo <code>http://localhost</code> tra gli OAuth Redirect URLs
@@ -721,7 +721,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-30a';
+const VERSIONE = '2026-12-30b';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -906,7 +906,10 @@ const redirectPagina = location.origin + location.pathname.replace(/[^/]*$/, '')
 $('redirectTesto').textContent = redirectPagina;
 $('copiaRedirect').onclick = () => copia(redirectPagina, 'Copiato ✔ Incollalo su dev.twitch.tv in OAuth Redirect URLs e premi Salva.');
 $('copiaRedirectLocal').onclick = () => copia('http://localhost', 'Copiato ✔ Incollalo su dev.twitch.tv in OAuth Redirect URLs e premi Salva.');
-$('collegaTwitch').onclick = () => {
+// il pulsante normale usa il collegamento permanente (l'indirizzo del server è già nell'app Twitch):
+// il vecchio accesso che torna su questa pagina dava "redirect_uri does not match"
+$('collegaTwitch').onclick = () => $('collegaTwServer').click();
+const accessoVecchio = () => {   // non usato: resta per eventuali prove
   const u = linkAccesso(redirectPagina);
   if (!u) return;
   const stato = Math.random().toString(36).slice(2);
@@ -2791,7 +2794,8 @@ function statoPermessiMod(){
            : riga(false, '🟣 Twitch: prima fai il “Collegamento permanente” nella scheda 🔗 Collegamenti.')) +
     (kickServer ? riga(kk, kk ? '🟢 Kick: il bot può bannare ✔' : '🟢 Kick: manca il permesso di bannare. Premi qui sotto e accedi con l\'account di Sofia.')
                 : riga(false, '🟢 Kick: per usarli anche su Kick prima fai “Collega Kick al bot” nella scheda 🔗 Collegamenti.'));
-  if (twCol && !tw){ const b = document.createElement('button'); b.type = 'button'; b.textContent = '🟣 Dai il permesso su Twitch'; b.onclick = () => $('collegaTwServer').click(); box.append(b); }
+  if (!tw){ const b = document.createElement('button'); b.type = 'button'; b.textContent = twCol ? '🟣 Dai il permesso su Twitch' : '🔒 Collega Twitch per sempre (con il permesso)';
+    b.onclick = () => $('collegaTwServer').click(); box.append(b); }
   if (kickServer && !kk){
     const b = document.createElement('button'); b.type = 'button'; b.textContent = '🟢 Dai il permesso su Kick';
     b.onclick = () => {
