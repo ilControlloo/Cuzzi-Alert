@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-29T22:16:45.591Z",
+ "salvato": "2026-12-29T22:20:13.454Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -75,7 +75,8 @@
    "Evil Cuzzi👹": false
   },
   "riscattabiliZoom": {
-   "Santa Cuzzi👼🏼": 1.5
+   "Santa Cuzzi👼🏼": 1.5,
+   "Evil Cuzzi👹": 1.5
   },
   "zoomAnim": {
    "raid": 2.7
