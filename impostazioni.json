@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-29T22:05:43.103Z",
+ "salvato": "2026-12-29T22:12:56.626Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -321,17 +321,17 @@
    "twitch": "ilcontrolloo",
    "kick": "ilcontrollo",
    "mod": false,
-   "durataMin": 10,
+   "durataMin": 3,
    "timeout": {
-    "c": "!timeout",
+    "c": "!zitto",
     "r": "⏱️ {bersaglio} è in timeout per {durata} (da {utente})"
    },
    "ban": {
-    "c": "!ban",
+    "c": "!pollo",
     "r": "🔨 {bersaglio} è stato bannato da {utente}"
    },
    "unban": {
-    "c": "!unban",
+    "c": "!unpollo",
     "r": "✅ {bersaglio} è stato sbannato da {utente}"
    }
   }
