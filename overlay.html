@@ -123,7 +123,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-30d';
+const VERSIONE = '2026-12-30e';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -810,7 +810,7 @@ const VERSIONE = '2026-12-30d';
     const motivo = parti.join(' ').slice(0, 100);
     const b = bersaglio.toLowerCase(), io = String(info.login || nome).toLowerCase();
     if (azione !== 'unban'){
-      if (b === io){ log('Moderazione: ' + nome + ' ha provato su se stesso'); return; }
+      if (b === io){ log('Moderazione: ' + nome + ' ha provato su se stesso'); scrivi('🛡️ ' + nome + ', non puoi usarlo su te stesso'); return; }
       if (b === String(C.twLogin || '').toLowerCase() || listaNomi(m.twitch).has(b) || listaNomi(m.kick).has(b)){
         scrivi('🛡️ ' + bersaglio + ' è protetto: non si può usare su Sofia o su chi ha i comandi di moderazione'); return;
       }
