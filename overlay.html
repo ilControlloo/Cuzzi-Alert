@@ -7,6 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
 <style>
+  /* iPhone: mai il pulsante ▶ sopra i video (compare quando iOS blocca l'avvio) */
+  video::-webkit-media-controls, video::-webkit-media-controls-start-playback-button,
+  video::-webkit-media-controls-overlay-play-button, video::-webkit-media-controls-panel { display: none !important; -webkit-appearance: none; }
   :root{
     --ametista:#9b6dff;
     --lilla:#c9a7ff;
@@ -120,7 +123,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-30b';
+const VERSIONE = '2026-12-30c';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -319,8 +322,13 @@ const VERSIONE = '2026-12-30b';
       let w = 0, h = 0;
       if (el.tagName === 'IMG'){ w = el.naturalWidth; h = el.naturalHeight; }
       else if (el.tagName === 'VIDEO'){ w = el.videoWidth; h = el.videoHeight; }
-      else { w = el.width; h = el.height; }
-      if (!w || !h || (el.tagName === 'CANVAS' && w <= 1)) return false;
+      else {
+        // canvas della trasparenza: la misura giusta è quella del video (metà larghezza se è "doppio"),
+        // NON quella del canvas, che prima di caricare è 300×150 e schiacciava l'animazione
+        const v = el._video; if (!v || !v.videoWidth || !v.videoHeight) return false;
+        w = el._doppio ? Math.round(v.videoWidth / 2) : v.videoWidth; h = v.videoHeight;
+      }
+      if (!w || !h) return false;
       const em = parseFloat(getComputedStyle(el).fontSize) || 16;
       const f = Math.min(1, Math.min(innerWidth * .6, 28 * em) / w, (innerHeight * .45) / h);
       let W = w * f * z, H = h * f * z;
@@ -332,7 +340,15 @@ const VERSIONE = '2026-12-30b';
     if (misura()) return;
     if (el.tagName === 'IMG') el.addEventListener('load', misura, { once: true });
     else if (el.tagName === 'VIDEO') el.addEventListener('loadedmetadata', misura, { once: true });
-    else if (el._video){ const riprova = () => { if (!misura()) requestAnimationFrame(riprova); }; el._video.addEventListener('loadeddata', () => requestAnimationFrame(riprova), { once: true }); }
+    else if (el._video) el._video.addEventListener('loadedmetadata', misura, { once: true });
+  }
+  // iOS può rifiutare l'avvio (es. Risparmio energetico attivo): riprovo un paio di volte e lo scrivo nel registro
+  function avviaVideo(v, file, tentativi = 3){
+    v.controls = false;
+    v.play().catch(e => {
+      if (tentativi > 1) return setTimeout(() => avviaVideo(v, file, tentativi - 1), 400);
+      log('Video bloccato dall\'iPhone (' + (e && e.name || 'errore') + '): ' + file + ' · se è attivo il Risparmio energetico, spegnilo');
+    });
   }
   function creaAnim(file, loop = true){
     const url = /^https?:/.test(file) ? file : encodeURIComponent(file);
@@ -350,14 +366,14 @@ const VERSIONE = '2026-12-30b';
         if (cv){
           cv.className = 'media'; cv.style.display = 'none';
           v.addEventListener('loadeddata', () => { cv.style.display = ''; });
-          v.src = url; v.play().catch(() => {});
+          v.src = url; avviaVideo(v, file);
           cv.pause = () => { v.pause(); cv.ferma(); };
-          cv._video = v;
+          cv._video = v; cv._doppio = eff.modo === 'doppio';
           return cv;
         }
         log('Trasparenza non disponibile (WebGL assente): mostro il video così com\'è');
       }
-      v.src = url; v.play().catch(() => {});
+      v.src = url; avviaVideo(v, file);
       return v;
     }
     const img = document.createElement('img');
@@ -399,7 +415,18 @@ const VERSIONE = '2026-12-30b';
     au.play().then(() => {
       const t = setInterval(() => { if (durataNota()){ clearInterval(t); risDurata(durataNota()); } }, 50);
       setTimeout(() => { clearInterval(t); risDurata(durataNota()); }, 1500);
-    }).catch(e => { log('Riproduzione bloccata:', e.message); finito(); });
+    }).catch(e => {
+      if (video){
+        log('Video con audio bloccato dall\'iPhone (' + (e && e.name || 'errore') + '): riprovo senza audio · ' + file);
+        video.muted = true;
+        video.play().then(() => {
+          const t = setInterval(() => { if (durataNota()){ clearInterval(t); risDurata(durataNota()); } }, 50);
+          setTimeout(() => { clearInterval(t); risDurata(durataNota()); }, 1500);
+        }).catch(e2 => { log('Video bloccato anche senza audio (' + (e2 && e2.name || '') + '): se è attivo il Risparmio energetico, spegnilo'); finito(); });
+        return;
+      }
+      log('Riproduzione bloccata:', e.message); finito();
+    });
     setTimeout(finito, 30000); // sicurezza: un suono non blocca mai la coda
     return { durata, fine, video, el: au };
   }
