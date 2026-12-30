@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-30T22:39:15.707Z",
+ "salvato": "2026-12-30T22:40:32.285Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -264,6 +264,14 @@
     "chi": "tutti",
     "cd": 30,
     "r": "Qui trovi tutti i miei link social✨ https://linktr.ee/cuzzi00?utm_source=linktree_profile_share&ltsid=b30e84fc-fa16-41dd-9a51-96d13dfdf119"
+   },
+   {
+    "c": "!kofi",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "https://ko-fi.com/cuzzi00/goal?g=0"
    }
   ],
   "comandiRiquadro": false,
