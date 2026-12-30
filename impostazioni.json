@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-30T13:51:45.742Z",
+ "salvato": "2026-12-30T14:56:07.386Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -216,6 +216,14 @@
     "a": "28cm-duri.mov",
     "chi": "tutti",
     "cd": 30
+   },
+   {
+    "c": "!cuzzimma",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "👼{utente}  ha la benedizione di Santa Cuzzi al {numero}%👼"
    }
   ],
   "comandiRiquadro": false,
