@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-30T14:56:07.386Z",
+ "salvato": "2026-12-30T14:57:45.326Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -223,7 +223,7 @@
     "a": "",
     "chi": "tutti",
     "cd": 30,
-    "r": "👼{utente}  ha la benedizione di Santa Cuzzi al {numero}%👼"
+    "r": "👼🏼{utente}  ha la benedizione di Santa Cuzzi al {numero}%👼🏼"
    }
   ],
   "comandiRiquadro": false,
