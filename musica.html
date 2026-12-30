@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CuzziBot · In riproduzione</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Fredoka:wght@500;700&family=Poppins:wght@500;700&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* Widget "In riproduzione" di CuzziBot: Spotify, stile Amuse.
+     Tutte le scelte arrivano dal link (#k=chiave&stile=…), costruito nella pagina, scheda 🎶 Musica. */
+  :root{ --acc:#b48cff; --acc2:#7a4fe0; --testo:#fff; --accT:rgba(180,140,255,.3); --accB:rgba(180,140,255,.6); --acc2d:#3d2870; --testo2:rgba(255,255,255,.75); --r:18px; --z:1; --font:"Quicksand"; }
+  html,body{margin:0;background:transparent;overflow:hidden;font-family:var(--font),system-ui,-apple-system,sans-serif;color:var(--testo)}
+  #w{position:absolute;left:12px;top:12px;transform:scale(var(--z));transform-origin:top left;transition:opacity .6s, transform .6s}
+  body.destra #w{left:auto;right:12px;transform-origin:top right}
+  body.centro #w{left:50%;transform:translateX(-50%) scale(var(--z));transform-origin:top center}
+  #w.nascosto{opacity:0}
+  .card{position:relative;overflow:hidden;border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .sfondo{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(26px) saturate(1.4) brightness(.6);transform:scale(1.15);transition:background-image .8s}
+  .velo{position:absolute;inset:0;background:linear-gradient(120deg,rgba(0,0,0,.35),rgba(0,0,0,.15))}
+  body.sf-scuro .sfondo{display:none} body.sf-scuro .card{background:rgba(16,10,26,.92)}
+  body.sf-trasparente .sfondo, body.sf-trasparente .velo{display:none} body.sf-trasparente .card{background:transparent;box-shadow:none}
+  body.sf-colore .sfondo{display:none} body.sf-colore .card{background:linear-gradient(135deg,var(--acc2),var(--acc2d))}
+  body.sf-vetro .sfondo{filter:blur(30px) saturate(1.6) brightness(.85)} body.sf-vetro .velo{background:rgba(255,255,255,.08);backdrop-filter:blur(6px)}
+  .cont{position:relative;display:flex;align-items:center;gap:14px;padding:14px}
+  .cop{flex:none;width:96px;height:96px;border-radius:calc(var(--r) * .6);background:#222 center/cover;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  .info{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+  .etichetta{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);display:flex;align-items:center;gap:6px}
+  .titolo{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+  .titolo.scorre{text-overflow:clip}
+  .titolo.scorre span{display:inline-block;padding-right:40px;animation:scorri var(--durS,12s) linear infinite}
+  @keyframes scorri{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(calc(-1 * var(--sposta)))}}
+  .artista{font-size:16px;color:var(--testo2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chiesta{margin-top:4px;align-self:flex-start;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--accT);border:1px solid var(--accB);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .tempo{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--testo2);font-variant-numeric:tabular-nums}
+  .barra{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}
+  .barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:9px;transition:width 1s linear}
+  .prossima{font-size:12px;color:var(--testo2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prossima b{color:var(--testo)}
+  .eq{display:inline-flex;gap:2px;align-items:flex-end;height:11px}
+  .eq i{width:3px;background:var(--acc);border-radius:2px;animation:eq 1s ease-in-out infinite}
+  .eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
+  @keyframes eq{0%,100%{height:3px}50%{height:11px}}
+  .pausa .eq i{animation:none;height:3px}
+  .nascondi{display:none !important}
+  .cambio .cop,.cambio .info{animation:entra .7s ease}
+  @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---- stile AMUSE: card larga, copertina a sinistra, sfondo con la copertina sfocata ---- */
+  .s-amuse .card{width:430px}
+
+  /* ---- stile VINILE: disco che gira con la copertina al centro ---- */
+  .s-vinile .card{width:440px}
+  .s-vinile .cop{width:104px;height:104px;border-radius:50%;position:relative;animation:gira 6s linear infinite;
+    box-shadow:0 0 0 7px #111,0 0 0 8px #333,0 6px 18px rgba(0,0,0,.5)}
+  .s-vinile .cop::after{content:"";position:absolute;inset:42%;border-radius:50%;background:#111;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+  .s-vinile .pausa .cop{animation-play-state:paused}
+  .s-vinile .cont{padding:18px 18px 18px 22px;gap:22px}
+  @keyframes gira{to{transform:rotate(360deg)}}
+
+  /* ---- stile BARRA: sottile, una riga, per stare in un angolo ---- */
+  .s-barra .card{width:380px;border-radius:99px}
+  .s-barra .cont{padding:7px 16px 7px 7px;gap:10px}
+  .s-barra .cop{width:44px;height:44px;border-radius:50%}
+  .s-barra .titolo{font-size:16px}
+  .s-barra .artista{font-size:13px}
+  .s-barra .etichetta,.s-barra .prossima{display:none}
+  .s-barra .chiesta{display:none}
+  .s-barra .tempo{margin-top:2px}.s-barra .tempo span{display:none}.s-barra .barra{height:3px}
+
+  /* ---- stile VERTICALE: copertina grande sopra, per le live in verticale ---- */
+  .s-verticale .card{width:250px}
+  .s-verticale .cont{flex-direction:column;align-items:stretch;padding:14px;gap:12px}
+  .s-verticale .cop{width:222px;height:222px}
+  .s-verticale .info{align-items:center;text-align:center}
+  .s-verticale .chiesta{align-self:center}
+  .s-verticale .titolo{font-size:20px;max-width:222px}
+  .s-verticale .tempo{width:100%}
+
+  /* ---- stile CUZZI: vetro viola con bordo che brilla, nei colori di CuzziBot ---- */
+  .s-cuzzi .card{width:430px;border:2px solid var(--accB);box-shadow:0 0 18px var(--accB),inset 0 0 22px var(--accT)}
+  .s-cuzzi .titolo{font-family:"Fredoka",var(--font),sans-serif}
+  .s-cuzzi .cop{border:2px solid var(--accB)}
+</style>
+</head>
+<body>
+<div id="w" class="nascosto">
+  <div class="card">
+    <div class="sfondo" id="sfondo"></div><div class="velo"></div>
+    <div class="cont" id="cont">
+      <div class="cop" id="cop"></div>
+      <div class="info">
+        <div class="etichetta" id="etichetta"><span class="eq"><i></i><i></i><i></i></span><span id="etTesto">In riproduzione</span></div>
+        <div class="titolo" id="titolo"><span></span></div>
+        <div class="artista" id="artista"></div>
+        <div class="chiesta" id="chiesta"></div>
+        <div class="tempo" id="tempo"><span id="t1">0:00</span><div class="barra"><i id="barra"></i></div><span id="t2">0:00</span></div>
+        <div class="prossima" id="prossima"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const SERVER = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/spotify';
+  const P = new URLSearchParams(location.hash.slice(1));
+  const o = k => P.get(k);
+  const si = (k, def = true) => o(k) === null ? def : o(k) !== '0';
+  const CHIAVE = o('k') || o('tws') || '';
+  const DEMO = o('demo') === '1';
+  const $ = id => document.getElementById(id);
+  const root = document.documentElement.style;
+
+  // ---------- aspetto scelto nella pagina ----------
+  const stile = ['amuse', 'vinile', 'barra', 'verticale', 'cuzzi'].includes(o('stile')) ? o('stile') : 'amuse';
+  document.body.classList.add('s-' + stile, 'sf-' + (o('sfondo') || (stile === 'cuzzi' ? 'vetro' : 'copertina')));
+  if (o('pos') === 'destra') document.body.classList.add('destra');
+  if (o('pos') === 'centro') document.body.classList.add('centro');
+  root.setProperty('--z', Math.max(.3, Math.min(3, (Number(o('dim')) || 100) / 100)));
+  if (o('angoli') !== null) root.setProperty('--r', Math.max(0, Math.min(60, Number(o('angoli')))) + 'px');
+  if (o('font')) root.setProperty('--font', '"' + o('font').replace(/[^A-Za-z ]/g, '') + '"');
+  if (o('testo')) root.setProperty('--testo', '#' + o('testo').replace(/[^0-9a-f]/gi, ''));
+  const coloreFisso = /^[0-9a-f]{6}$/i.test(o('colore') || '') ? '#' + o('colore') : '';
+  function accento(hex){
+    const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    root.setProperty('--acc', hex); root.setProperty('--acc2', scurisci(hex, .4)); root.setProperty('--acc2d', scurisci(hex, .75));
+    root.setProperty('--accT', `rgba(${r},${g},${b},.3)`); root.setProperty('--accB', `rgba(${r},${g},${b},.6)`);
+  }
+  if (coloreFisso) accento(coloreFisso);
+  if (o('etichetta') !== null) $('etTesto').textContent = o('etichetta');
+  if (!si('mostraEtichetta')) $('etichetta').classList.add('nascondi');
+  const mostraChiesta = si('chiesta'), mostraTempo = si('tempo'), mostraProssima = si('prossima', false);
+  const inPausa = o('pausa') || 'nascondi';      // nascondi | mostra
+  const sempre = o('sempre') === '1';           // anche quando non suona niente (mostra l'ultima)
+  if (!mostraTempo) $('tempo').classList.add('nascondi');
+
+  function scurisci(hex, q){
+    const n = parseInt(hex.slice(1), 16), f = c => Math.round(c * (1 - q)).toString(16).padStart(2, '0');
+    return '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255);
+  }
+  const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const esc = t => String(t || '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+
+  function leggibile([r, g, b]){
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, sat = 0;
+    if (mx !== mn){ const d = mx - mn; sat = d / (1 - Math.abs(mx + mn - 1));
+      h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    sat = Math.min(.9, Math.max(.55, sat)); const l = .7;
+    const q = l < .5 ? l * (1 + sat) : l + sat - l * sat, p2 = 2 * l - q;
+    const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q - p2) * 6 * t : t < .5 ? q : t < 2 / 3 ? p2 + (q - p2) * (2 / 3 - t) * 6 : p2; };
+    return '#' + [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+  }
+  // colore preso dalla copertina (come Amuse), se non ne è stato scelto uno
+  function coloreDaCopertina(url){
+    if (coloreFisso || !url) return;
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 24;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+        const d = x.getImageData(0, 0, 24, 24).data;
+        let best = null, bestS = -1;
+        for (let i = 0; i < d.length; i += 4){
+          const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          const sat = mx ? (mx - mn) / mx : 0, luce = mx / 255;
+          const punti = sat * (luce > .25 ? 1 : .2) * (luce < .97 ? 1 : .3);
+          if (punti > bestS){ bestS = punti; best = [r, g, b]; }
+        }
+        if (!best || bestS < .12) best = [180, 140, 255];
+        // stessa tinta, ma abbastanza chiara e viva da leggersi sullo scuro
+        const hex = leggibile(best);
+        accento(hex);
+      } catch { /* copertina non leggibile: resta il viola */ }
+    };
+    img.src = url;
+  }
+
+  // ---------- disegno ----------
+  let attuale = null, ricevuto = 0;
+  function mostra(d){
+    const w = $('w');
+    const vuoto = !d || !d.titolo;
+    if (vuoto && !(sempre && attuale)){ w.classList.add('nascosto'); return; }
+    if (!vuoto){
+      const nuovo = !attuale || attuale.uri !== d.uri;
+      attuale = d; ricevuto = Date.now();
+      if (nuovo){
+        const cont = $('cont'); cont.classList.remove('cambio'); void cont.offsetWidth; cont.classList.add('cambio');
+        $('cop').style.backgroundImage = d.copertina ? `url("${d.copertina}")` : '';
+        $('sfondo').style.backgroundImage = d.copertina ? `url("${d.copertina}")` : '';
+        const t = $('titolo'); t.classList.remove('scorre'); t.firstElementChild.textContent = d.titolo;
+        $('artista').textContent = d.artista + (o('album') === '1' && d.album ? ' · ' + d.album : '');
+        coloreDaCopertina(d.copertina_piccola || d.copertina);
+        requestAnimationFrame(() => {   // titolo troppo lungo: scorre
+          const troppo = t.scrollWidth - t.clientWidth;
+          if (troppo > 4){ t.classList.add('scorre'); t.style.setProperty('--sposta', (troppo + 10) + 'px'); t.style.setProperty('--durS', Math.max(8, troppo / 18) + 's'); }
+        });
+      }
+      const ch = $('chiesta');
+      if (mostraChiesta && d.richiesta_da){ ch.textContent = '🎧 chiesta da ' + d.richiesta_da; ch.classList.remove('nascondi'); } else ch.classList.add('nascondi');
+      const pr = $('prossima'), dopo = (d.prossime || [])[0];
+      if (mostraProssima && dopo){ pr.innerHTML = 'Dopo: <b>' + esc(dopo.titolo) + '</b> · ' + esc(dopo.artista); pr.classList.remove('nascondi'); } else pr.classList.add('nascondi');
+    }
+    const fermo = !attuale || !attuale.suona;
+    w.classList.toggle('pausa', fermo);
+    $('cont').classList.toggle('pausa', fermo);
+    w.classList.toggle('nascosto', fermo && inPausa === 'nascondi' && !sempre);
+    aggiornaTempo();
+  }
+  function aggiornaTempo(){
+    if (!attuale || !attuale.durata_ms) return;
+    const p = Math.min(attuale.durata_ms, (attuale.progresso_ms || 0) + (attuale.suona ? Date.now() - ricevuto : 0));
+    $('barra').style.width = (p / attuale.durata_ms * 100).toFixed(2) + '%';
+    $('t1').textContent = mmss(p); $('t2').textContent = mmss(attuale.durata_ms);
+  }
+  setInterval(aggiornaTempo, 1000);
+
+  // ---------- dati: ogni 3 secondi dal server di CuzziBot ----------
+  let errori = 0;
+  async function leggi(){
+    if (DEMO) return;
+    try {
+      const r = await fetch(SERVER + '/ora', { method: 'POST', headers: { 'x-chiave': CHIAVE, 'Content-Type': 'application/json' }, body: '{}' });
+      const j = await r.json();
+      if (j.errore){ errori++; if (errori === 1) console.warn('CuzziBot musica:', j.errore); mostra(null); }
+      else { errori = 0; mostra(j); }
+    } catch (e){ errori++; }
+    setTimeout(leggi, errori > 5 ? 15000 : 3000);
+  }
+  const COPERTINA_DEMO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fa2"/><stop offset="1" stop-color="#6a3df0"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><text x="50" y="66" font-size="46" text-anchor="middle" fill="#fff">♪</text></svg>');
+  if (DEMO){
+    const demo = [
+      { uri: 'a', suona: true, titolo: o('dt') || 'Nome della canzone', artista: o('da') || 'Artista', album: 'Album', copertina: o('dc') || COPERTINA_DEMO, progresso_ms: 61000, durata_ms: 213000,
+        richiesta_da: 'ViewerDiProva', prossime: [{ titolo: 'La prossima canzone', artista: 'Un altro artista' }] },
+    ];
+    mostra(demo[0]);
+    setInterval(() => { attuale.progresso_ms = (attuale.progresso_ms + 1000) % attuale.durata_ms; ricevuto = Date.now(); }, 1000);
+  } else if (!CHIAVE){
+    document.body.innerHTML = '<div style="font:16px system-ui;color:#fff;background:#000a;padding:10px;border-radius:8px;margin:10px">Manca la chiave del bot nel link: copialo dalla pagina di CuzziBot, scheda 🎶 Musica.</div>';
+  } else leggi();
+  // ogni 3 ore si ricarica, così prende da solo le versioni nuove del widget
+  if (!DEMO) setTimeout(() => { const u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u.href); }, 3 * 3600 * 1000);
+  // la pagina dei comandi cambia aspetto senza ricaricare (anteprima)
+  window.addEventListener('hashchange', () => location.reload());
+})();
+</script>
+</body>
+</html>

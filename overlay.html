@@ -123,7 +123,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-30f';
+const VERSIONE = '2026-12-30g';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -195,6 +195,16 @@ const VERSIONE = '2026-12-30f';
       return;
     }
     if (a.id){ if (visti.has(a.id)) return; visti.add(a.id); if (visti.size > 500) visti.clear(); }
+    // song request: riscattabile scelto o bit (oltre al solito alert)
+    if (musicaAttiva() && !a.prova && (!String(a.id || '').startsWith('test-') || a._srProva)){
+      const m = C.musica;
+      if (a.tipo === 'premio' && m.premio && perPremio({ [m.premio]: 1 }, a.premio))
+        richiestaCanzone(a.input, a.nome, a.piattaforma, a.id || ('p' + Date.now()), 'premio', 4);
+      if (a.tipo === 'bits' && Number(m.bitsMin) > 0 && Number(a.bits) >= Number(m.bitsMin)){
+        const t = String(a.messaggio || '').replace(/\b[a-z]+\d+\b/gi, ' ').replace(/\s+/g, ' ').trim();
+        if (t) richiestaCanzone(t, a.nome, a.piattaforma, a.id || ('b' + Date.now()), 'bits', 4);
+      }
+    }
     // riscattabile collegato alla ruota → gira la ruota invece del solito alert
     if (a.tipo === 'premio' && ruotaAttiva() && C.ruota.premio && perPremio({ [C.ruota.premio]: 1 }, a.premio))
       a = { ...a, tipo: 'ruota', titolo: 'Ruota della fortuna' };
@@ -838,6 +848,98 @@ const VERSIONE = '2026-12-30f';
     } catch (e){ log('Moderazione: server CuzziBot non raggiungibile (' + e.message + ')'); }
   }
 
+  // ---------- MUSICA: song request con Spotify (!sr, !skip, !song, riscattabile, bit) ----------
+  const MUSICA_RISPOSTE = {
+    ok: '🎵 {titolo} di {artista} è in coda! (chiesta da {utente})',
+    errore: '⚠️ {utente}: {errore}',
+    song: '🎶 Ora suona: {titolo} di {artista}{chiesta}',
+    skip: '⏭️ Canzone saltata da {utente}',
+  };
+  const musicaAttiva = () => !!(C.musica && C.musica.attiva);
+  function permessoMusica(chi, lv, p, nome, info){
+    if (lv >= 4) return true;
+    if (chi === 'mod') return lv >= 3;
+    if (chi === 'sub') return lv >= 2;
+    if (chi === 'lista'){
+      const lista = listaNomi((C.musica || {}).lista);
+      return [info.login, info.slug, nome].some(x => x && lista.has(String(x).toLowerCase())) || (C.musica.listaMod && lv >= 3);
+    }
+    return true;
+  }
+  function frasiMusica(chiave, valori){
+    const m = (C.musica || {}).risposte || {};
+    let t = String(m[chiave] ?? MUSICA_RISPOSTE[chiave]);
+    for (const [k, v] of Object.entries(valori)) t = t.split('{' + k + '}').join(v ?? '');
+    return t.slice(0, 480);
+  }
+  async function chiamaSpotify(via, corpo){
+    const r = await fetch(SERVER_SPOTIFY + '/' + via, { method: 'POST', headers: { 'x-chiave': twChiave, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}) });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok && !j.errore, j };
+  }
+  const ultimaRichiesta = {};
+  // fonte: 'comando' | 'premio' | 'bits' — chi paga (premio/bit) non ha attesa né limiti di livello
+  async function richiestaCanzone(testo, nome, piattaforma, id, fonte, lv = 1){
+    const m = C.musica || {}, p = String(piattaforma || '').toLowerCase();
+    const scrivi = t => { if (t && m.rispondi !== false) scriviInChat(t, piattaforma, 'sr-' + id); };
+    testo = String(testo || '').trim();
+    if (!testo){ scrivi(frasiMusica('errore', { utente: nome, errore: 'scrivi il nome della canzone o il link di Spotify, es. ' + (m.comando || '!sr') + ' bella ciao' })); return; }
+    if (fonte === 'comando' && lv < 3){
+      const k = p + ':' + String(nome).toLowerCase(), cd = Number(m.attesa ?? 60) * 1000, ora = Date.now();
+      if (ultimaRichiesta[k] && ora - ultimaRichiesta[k] < cd){
+        scrivi(frasiMusica('errore', { utente: nome, errore: 'puoi chiedere un\'altra canzone tra ' + Math.ceil((cd - (ora - ultimaRichiesta[k])) / 1000) + ' secondi' })); return;
+      }
+      ultimaRichiesta[k] = ora;
+    }
+    if (ANTEPRIMA){ accoda({ id: 'sr-' + id, tipo: 'info', titolo: '🎵 Song request (anteprima)', nome: testo, dettaglio: 'da ' + nome, piattaforma }); return; }
+    if (!twChiave){ log('Musica: serve il collegamento del bot (pagina → Collegamenti)'); return; }
+    try {
+      const { ok, j } = await chiamaSpotify('richiedi', { testo, utente: nome, piattaforma: p, id: String(id),
+        maxSecondi: (Number(m.maxMinuti) || 0) * 60, noEsplicite: !!m.noEsplicite, vietate: m.vietate || '' });
+      if (j.doppione){ log('Musica: richiesta già fatta da un\'altra copia dell\'overlay ✔'); return; }
+      if (ok){
+        log('Musica: in coda ✔', j.brano.titolo, '–', j.brano.artista, '(da ' + nome + ', ' + fonte + ')');
+        scrivi(frasiMusica('ok', { titolo: j.brano.titolo, artista: j.brano.artista, utente: nome }));
+      } else {
+        log('Musica: richiesta non riuscita (' + (j.errore || 'errore') + ')');
+        if (fonte === 'comando') delete ultimaRichiesta[p + ':' + String(nome).toLowerCase()];
+        scrivi(frasiMusica('errore', { utente: nome, errore: j.errore || 'Spotify non risponde' }));
+      }
+    } catch (e){ log('Musica: server non raggiungibile (' + e.message + ')'); }
+  }
+  // true se il messaggio era un comando della musica
+  function comandoMusica(parola, testo, nome, piattaforma, lv, id, info){
+    if (!musicaAttiva()) return false;
+    const m = C.musica, p = String(piattaforma || '').toLowerCase();
+    const scrivi = t => { if (t && m.rispondi !== false) scriviInChat(t, piattaforma, 'sr-' + id); };
+    const resto = String(testo).trim().split(/\s+/).slice(1).join(' ');
+    if (m.comando && normCmd(m.comando) === parola){
+      if (!permessoMusica(m.chi || 'tutti', lv, p, nome, info)){ log('Musica: ' + nome + ' non può chiedere canzoni'); return true; }
+      richiestaCanzone(resto, nome, piattaforma, id, 'comando', lv); return true;
+    }
+    if (m.skip && normCmd(m.skip) === parola){
+      if (!permessoMusica(m.skipChi || 'mod', lv, p, nome, info)){ log('Musica: ' + nome + ' non può saltare le canzoni'); return true; }
+      if (ANTEPRIMA || !twChiave) return true;
+      chiamaSpotify('salta', { id: String(id) }).then(({ ok, j }) => {
+        if (j.doppione) return;
+        if (ok) scrivi(frasiMusica('skip', { utente: nome }));
+        else scrivi(frasiMusica('errore', { utente: nome, errore: j.errore || 'Spotify non risponde' }));
+      }).catch(e => log('Musica: server non raggiungibile (' + e.message + ')'));
+      return true;
+    }
+    if (m.song && normCmd(m.song) === parola){
+      if (ANTEPRIMA || !twChiave) return true;
+      if (!puoi('musica-song', 15, lv)) return true;
+      chiamaSpotify('ora').then(({ ok, j }) => {
+        if (!ok){ scrivi(frasiMusica('errore', { utente: nome, errore: j.errore || 'Spotify non risponde' })); return; }
+        if (!j.titolo){ scrivi('🎶 In questo momento non suona niente'); return; }
+        scrivi(frasiMusica('song', { titolo: j.titolo, artista: j.artista, link: j.link || '', chiesta: j.richiesta_da ? ' (chiesta da ' + j.richiesta_da + ')' : '' }));
+      }).catch(e => log('Musica: server non raggiungibile (' + e.message + ')'));
+      return true;
+    }
+    return false;
+  }
+
   // ogni messaggio di chat (Twitch o Kick) passa da qui
   function messaggioChat(piattaforma, nome, testo, badge, id, info = {}){
     const lv = livello(badge || {});
@@ -854,6 +956,7 @@ const VERSIONE = '2026-12-30f';
       if (!puoModerare(pp, nome, lv, info)){ log('Moderazione: ' + nome + ' non è tra chi può usare ' + parola); return; }
       moderazione(azione, piattaforma, nome, testo, lv, id, info); return;
     }
+    if (comandoMusica(parola, testo, nome, piattaforma, lv, id, info)) return;
     if (C.ruota && C.ruota.cmdPremi && parola === normCmd(C.ruota.cmdPremi)){
       if (lv < (RICHIESTO[C.ruota.chiPremi] || 3)){ log('Premi ruota: ' + nome + ' non può cambiarli'); return; }
       return cambiaPremi(String(testo).trim().slice(String(testo).trim().split(/\s+/)[0].length).trim(), nome, piattaforma, id);
@@ -993,7 +1096,13 @@ const VERSIONE = '2026-12-30f';
       const t = e.data.premioTest;
       // comeVero: passa dai controlli degli accessi (utenti esclusi, chi può farlo partire) come un riscattabile vero
       accoda({ id: 'test-premio-' + Date.now() + Math.random(), tipo: 'premio', prova: !t.comeVero, titolo: 'Riscattabile', nome: t.nome || 'ViewerDiProva', premio: t.premio,
-        input: t.input || '', dettaglio: t.premio + (t.input ? ` · ${t.input}` : ''), piattaforma: t.piattaforma || 'TWITCH' });
+        input: t.input || '', dettaglio: t.premio + (t.input ? ` · ${t.input}` : ''), piattaforma: t.piattaforma || 'TWITCH', _srProva: !!t.sr });
+    }
+    // prova dei bit con messaggio (per il song request)
+    if (e.data.bitsTest){
+      const t = e.data.bitsTest;
+      accoda({ id: 'test-bits-' + Date.now() + Math.random(), tipo: 'bits', titolo: 'Bits', nome: t.nome || 'ViewerDiProva', bits: Number(t.bits) || 100,
+        messaggio: t.messaggio || '', dettaglio: (Number(t.bits) || 100) + ' bits', piattaforma: 'TWITCH', _srProva: true });
     }
     // simula un messaggio di chat: { testo, nome, livello: 'tutti'|'sub'|'mod'|'streamer', piattaforma }
     if (e.data.chatTest){
@@ -1052,6 +1161,7 @@ const VERSIONE = '2026-12-30f';
   // scrive un messaggio nella chat della piattaforma da cui è arrivato il comando.
   // Con il server CuzziBot (tws= nel link) lo scrive il server: Twitch e Kick, e lo stesso id una volta sola
   // anche se l'overlay è aperto sia in Moblin sia in OBS. Senza server: solo Twitch, con la chiave del link.
+  const SERVER_SPOTIFY = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/spotify';
   const SERVER_KICK = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/kick';
   async function scriviInChat(testo, piattaforma = 'TWITCH', id = ''){
     if (ANTEPRIMA) { log('Chat (anteprima, non inviato):', testo); return; }

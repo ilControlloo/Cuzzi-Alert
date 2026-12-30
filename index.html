@@ -58,6 +58,9 @@
   .volPannello .volRiga span{font-size:.8rem;opacity:.75}
   .ttsRisc{grid-column:1/-1;margin:6px 0 0;font-size:.92rem}
   /* server CuzziBot */
+  .fila2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+  .wmAnteprima{margin:10px 0;border-radius:14px;overflow:hidden;background:repeating-conic-gradient(#2a1d3d 0% 25%,#21162f 0% 50%) 0 0/22px 22px;height:200px;position:relative}
+  .wmAnteprima iframe{border:0;display:block;background:transparent;transform-origin:top left;position:absolute;left:0;top:0}
   .serverBox{margin:10px 0;padding:10px 12px;border:1px dashed var(--ametista);border-radius:12px;background:#170d26}
   .serverBox h3{margin:0 0 4px;font-size:1rem}
   .serverBox .consigliato{font-size:.7rem;background:var(--ametista);color:#fff;border-radius:999px;padding:.15em .6em;vertical-align:middle}
@@ -179,6 +182,7 @@
     <button type="button" data-tab="alert">🔔 Alert</button>
     <button type="button" data-tab="riscattabili">🎁 Riscattabili</button>
     <button type="button" data-tab="moderazione">🛡️ Moderazione</button>
+    <button type="button" data-tab="musica">🎶 Musica</button>
     <button type="button" data-tab="comandi">💬 Comandi</button>
     <button type="button" data-tab="ruota">🎡 Ruota</button>
     <button type="button" data-tab="voce">🗣️ Voce</button>
@@ -470,6 +474,122 @@
     <label class="toggle" style="margin-top:12px"><input type="checkbox" id="riquadroCmd"> Mostra anche il riquadro a schermo per i comandi (se spento: solo suono e animazione)</label>
   </div>
 
+  <!-- MUSICA: SONG REQUEST -->
+  <div class="card" data-tab="musica" id="cardMusica">
+    <h2>🎶 Song request (Spotify)</h2>
+    <p class="aiuto">Gli spettatori chiedono una canzone (con il comando, un riscattabile o i bit) e CuzziBot la mette
+      <b>nella coda di Spotify di Sofia</b>, su qualsiasi dispositivo stia suonando (telefono, PC, casse del furgone…).
+      Serve Spotify Premium e Spotify deve essere già in riproduzione.</p>
+    <div class="serverBox" id="spBox">
+      <h3>🔑 Collegamento a Spotify</h3>
+      <div id="spStato" class="aiuto">controllo…</div>
+      <div id="spSetup">
+        <details class="come" id="spCome"><summary>Come si crea l'app Spotify (una volta sola)</summary>
+          <p class="aiuto">1. Con l'account Spotify di Sofia apri <b>developer.spotify.com/dashboard</b> e premi <b>Create app</b>.<br>
+          2. Nome: <code>CuzziBot</code>, descrizione a piacere. In <b>Redirect URIs</b> metti esattamente:<br>
+          <code id="spRedirect">https://khirvxichuwibhtomkor.supabase.co/functions/v1/spotify/callback</code>
+          <button type="button" id="spCopiaRedirect" class="sec piccolo">📋 Copia</button><br>
+          3. Spunta <b>Web API</b>, accetta i termini e premi <b>Save</b>.<br>
+          4. Apri l'app → <b>Settings</b>: copia il <b>Client ID</b> qui sotto. Il <b>Client secret</b> NON va qui:
+          va su Supabase (Edge Functions → Secrets) con il nome <code>SPOTIFY_CLIENT_SECRET</code>. Non mandarlo a nessuno.<br>
+          5. Se in <b>User Management</b> c'è da aggiungere un utente, metti la mail dell'account Spotify di Sofia.</p>
+        </details>
+        <label for="spClientId">Client ID dell'app Spotify</label>
+        <input id="spClientId" type="text" placeholder="32 lettere e numeri" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" id="spCollega">🎧 Collega Spotify</button>
+      </div>
+      <button type="button" id="spEsci" class="sec piccolo" style="display:none">Scollega Spotify</button>
+    </div>
+
+    <label class="toggle"><input type="checkbox" id="spAttiva"> Attiva il song request</label>
+    <div id="spCorpo">
+      <h3>💬 Con il comando</h3>
+      <div class="fila2"><div><label for="spComando">Comando per chiedere</label><input id="spComando" type="text" placeholder="!sr" autocapitalize="off"></div>
+        <div><label for="spChi">Chi può chiedere</label><select id="spChi">
+          <option value="tutti">Tutti</option><option value="sub">Sub e VIP</option><option value="mod">Solo moderatori</option><option value="lista">Solo chi è nella lista</option></select></div></div>
+      <div id="spListaBox"><label for="spLista">Lista (nomi separati da virgola)</label><input id="spLista" type="text" placeholder="es. mario, luigi" autocapitalize="off" spellcheck="false">
+        <label class="toggle"><input type="checkbox" id="spListaMod"> Anche tutti i moderatori</label></div>
+      <label for="spAttesa">⏳ Attesa tra due richieste della stessa persona (secondi, i mod non aspettano)</label>
+      <input id="spAttesa" type="number" min="0" max="3600" step="5">
+
+      <h3>🎁 Con un riscattabile</h3>
+      <label for="spPremio">Riscattabile che chiede una canzone (vuoto = nessuno)</label>
+      <input id="spPremio" type="text" list="spPremi" placeholder="es. Scegli una canzone 🎵" autocomplete="off">
+      <datalist id="spPremi"></datalist>
+      <p class="aiuto">Il riscattabile su Twitch/Kick deve <b>chiedere un testo</b> allo spettatore (“richiede input”): lì scrive il nome o il link della canzone.
+        Chi paga con i punti non ha attesa né limiti di chi può.</p>
+
+      <h3>💎 Con i bit</h3>
+      <label for="spBits">Bit minimi per chiedere una canzone (0 = spento)</label>
+      <input id="spBits" type="number" min="0" step="50">
+      <p class="aiuto">Chi manda almeno quei bit con un messaggio: il messaggio (senza “Cheer100”) è la canzone.</p>
+
+      <h3>🚦 Limiti</h3>
+      <label for="spMax">Durata massima di una canzone (minuti, 0 = nessun limite)</label>
+      <input id="spMax" type="number" min="0" max="60" step="1">
+      <label class="toggle"><input type="checkbox" id="spEsplicite"> Niente canzoni esplicite (se c'è, prende la versione pulita)</label>
+      <label for="spVietate">🚫 Canzoni o artisti vietati (separati da virgola)</label>
+      <input id="spVietate" type="text" placeholder="es. baby shark, gigi d'alessio">
+
+      <h3>⏭️ Altri comandi</h3>
+      <div class="fila2"><div><label for="spSkip">Salta la canzone</label><input id="spSkip" type="text" placeholder="!skip" autocapitalize="off"></div>
+        <div><label for="spSkipChi">Chi può saltare</label><select id="spSkipChi">
+          <option value="mod">Solo moderatori</option><option value="sub">Sub e VIP</option><option value="lista">Chi è nella lista</option><option value="tutti">Tutti</option></select></div></div>
+      <label for="spSong">Che canzone è? (risponde in chat)</label><input id="spSong" type="text" placeholder="!song" autocapitalize="off">
+
+      <h3>🗨️ Risposte in chat</h3>
+      <label class="toggle"><input type="checkbox" id="spRispondi"> Il bot risponde in chat</label>
+      <label for="spROk">Canzone messa in coda</label><input id="spROk" type="text">
+      <label for="spRErr">Quando non si può</label><input id="spRErr" type="text">
+      <label for="spRSong">Risposta a !song</label><input id="spRSong" type="text">
+      <label for="spRSkip">Canzone saltata</label><input id="spRSkip" type="text">
+      <p class="aiuto"><code>{titolo}</code> <code>{artista}</code> <code>{utente}</code> chi l'ha chiesta · <code>{errore}</code> il motivo ·
+        in !song <code>{chiesta}</code> diventa “(chiesta da …)” e <code>{link}</code> il link Spotify.</p>
+
+      <h3>🧪 Prova dal vivo</h3>
+      <p class="aiuto">Mette davvero la canzone nella coda di Spotify (Spotify deve suonare).</p>
+      <div class="fila2"><input id="spProvaTesto" type="text" placeholder="nome o link della canzone"><button type="button" id="spProva">➕ Metti in coda</button></div>
+      <button type="button" id="spProvaSalta" class="sec">⏭️ Salta quella che suona</button>
+      <div id="spProvaEsito" class="aiuto"></div>
+    </div>
+  </div>
+
+  <div class="card" data-tab="musica" id="cardWidgetMusica">
+    <h2>📺 Widget “In riproduzione”</h2>
+    <p class="aiuto">Mostra la canzone che suona su Spotify con la <b>copertina dell'album</b>, l'artista, il tempo e chi l'ha chiesta.
+      Scegli lo stile, personalizzalo e copia il link per Moblin o OBS. Puoi farne quanti vuoi: ogni link ha il suo aspetto.</p>
+    <label for="wmStile">Stile</label>
+    <select id="wmStile">
+      <option value="amuse">🎧 Amuse: copertina e sfondo sfocato</option>
+      <option value="vinile">💿 Vinile: il disco gira</option>
+      <option value="barra">➖ Barra: sottile, per un angolo</option>
+      <option value="verticale">📱 Verticale: copertina grande</option>
+      <option value="cuzzi">💜 Cuzzi: vetro viola che brilla</option>
+    </select>
+    <div class="wmAnteprima"><iframe id="wmFrame" title="Anteprima del widget" scrolling="no"></iframe></div>
+    <div class="fila2"><div><label for="wmSfondo">Sfondo</label><select id="wmSfondo">
+        <option value="copertina">Copertina sfocata</option><option value="vetro">Vetro</option><option value="colore">Colore</option><option value="scuro">Scuro</option><option value="trasparente">Trasparente</option></select></div>
+      <div><label for="wmFont">Scritte</label><select id="wmFont">
+        <option value="Quicksand">Quicksand (come la pagina)</option><option value="Fredoka">Fredoka</option><option value="Poppins">Poppins</option><option value="Inter">Inter</option></select></div></div>
+    <label class="toggle"><input type="checkbox" id="wmAuto"> 🎨 Colore preso dalla copertina (come Amuse)</label>
+    <div id="wmColoreBox"><label for="wmColore">Colore</label><input id="wmColore" type="color"></div>
+    <label for="wmDim">🔍 Grandezza <span id="wmDimV"></span></label><input id="wmDim" type="range" min="40" max="250" step="5">
+    <label for="wmAngoli">⬜ Angoli arrotondati <span id="wmAngoliV"></span></label><input id="wmAngoli" type="range" min="0" max="40" step="1">
+    <label for="wmPos">Allineato a</label><select id="wmPos"><option value="sinistra">Sinistra</option><option value="centro">Centro</option><option value="destra">Destra</option></select>
+    <label class="toggle"><input type="checkbox" id="wmChiesta"> Mostra chi l'ha chiesta</label>
+    <label class="toggle"><input type="checkbox" id="wmTempo"> Barra del tempo</label>
+    <label class="toggle"><input type="checkbox" id="wmProssima"> Prossima canzone in coda</label>
+    <label class="toggle"><input type="checkbox" id="wmAlbum"> Nome dell'album</label>
+    <label class="toggle"><input type="checkbox" id="wmEtichettaSi"> Scritta sopra il titolo</label>
+    <input id="wmEtichetta" type="text" placeholder="In riproduzione">
+    <label for="wmPausa">Quando Spotify è in pausa</label>
+    <select id="wmPausa"><option value="nascondi">Il widget sparisce</option><option value="mostra">Resta con la canzone ferma</option></select>
+    <button type="button" id="wmCopia">📋 Copia il link del widget</button>
+    <p class="aiuto" id="wmMisure"></p>
+    <p class="aiuto">In Moblin: Widget → + → <b>Browser</b>, incolla il link. In OBS: Fonti → + → <b>Browser</b>.
+      Il link contiene la chiave del bot: non mostrarlo in live e non mandarlo a nessuno.</p>
+  </div>
+
   <!-- MODERAZIONE -->
   <div class="card" data-tab="moderazione" id="cardMod">
     <h2>🛡️ Moderazione</h2>
@@ -722,7 +842,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-30f';
+const VERSIONE = '2026-12-30g';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -744,6 +864,12 @@ const PREDEFINITE = {
   effetti: {},       // { 'video.mp4': { modo: 'verde'|'doppio', colore, tol, morb } }
   comandi: [],       // [{c:'!sirena', file, img, chi:'tutti', cd:30}]
   comandiRiquadro: false,
+  musica: { attiva: false, comando: '!sr', chi: 'tutti', lista: '', listaMod: true, attesa: 60, premio: '', bitsMin: 0,
+            maxMinuti: 10, noEsplicite: false, vietate: '', skip: '!skip', skipChi: 'mod', song: '!song', rispondi: true, clientId: '',
+            risposte: { ok: '🎵 {titolo} di {artista} è in coda! (chiesta da {utente})', errore: '⚠️ {utente}: {errore}',
+                        song: '🎶 Ora suona: {titolo} di {artista}{chiesta}', skip: '⏭️ Canzone saltata da {utente}' },
+            widget: { stile: 'amuse', sfondo: 'copertina', font: 'Quicksand', auto: true, colore: '#b48cff', dim: 100, angoli: 18, pos: 'sinistra',
+                      chiesta: true, tempo: true, prossima: false, album: false, etichettaSi: true, etichetta: 'In riproduzione', pausa: 'nascondi' } },
   mod: { attiva: false, twitch: '', kick: '', mod: false, durataMin: 10,
          timeout: { c: '!timeout', r: '⏱️ {bersaglio} è in timeout per {durata} (da {utente})' },
          ban: { c: '!ban', r: '🔨 {bersaglio} è stato bannato da {utente}' },
@@ -774,6 +900,9 @@ S.ruota = { ...PREDEFINITE.ruota, ...(S.ruota || {}) };
 const unisciMod = m => { m = m && typeof m === 'object' ? m : {}; const P = PREDEFINITE.mod;
   return { ...P, ...m, timeout: { ...P.timeout, ...(m.timeout || {}) }, ban: { ...P.ban, ...(m.ban || {}) }, unban: { ...P.unban, ...(m.unban || {}) } }; };
 S.mod = unisciMod(S.mod);
+const unisciMusica = m => { m = m && typeof m === 'object' ? m : {}; const P = PREDEFINITE.musica;
+  return { ...P, ...m, risposte: { ...P.risposte, ...(m.risposte || {}) }, widget: { ...P.widget, ...(m.widget || {}) } }; };
+S.musica = unisciMusica(S.musica);
 if (!Array.isArray(S.ruota.spicchi) || S.ruota.spicchi.length < 2) S.ruota.spicchi = [...PREDEFINITE.ruota.spicchi];
 if (!Array.isArray(S.ruota.colori)) S.ruota.colori = [];
 if (!Array.isArray(S.ruota.suoniSpicchi)) S.ruota.suoniSpicchi = [];
@@ -789,6 +918,7 @@ let twChiave = mem.get('twChiave') || '';   // codice segreto per parlare col se
 let twServerOk = false;
 let twSuServer = mem.get('twSuServer') === '1';   // Twitch è stata collegata al bot (la chiave può servire anche solo per Kick)
 const SERVER_KICK = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/kick';
+const SERVER_SPOTIFY = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/spotify';
 let kickServer = null;   // {login} se Kick è collegato al bot
 let twInfo = null;
 let ultimoLinkCopiato = mem.get('ultimoLink');
@@ -848,7 +978,10 @@ function perOverlay(){
     esclusi: S.esclusi || '', riscattabiliChi: riscChi, riscattabiliEsclusi: riscEscl,
     mod: { attiva: !!S.mod.attiva, twitch: String(S.mod.twitch || '').trim(), kick: String(S.mod.kick || '').trim(), mod: !!S.mod.mod,
       durataMin: Math.min(10080, Math.max(1, Number(S.mod.durataMin) || 10)),
-      ...Object.fromEntries(['timeout', 'ban', 'unban'].map(a => [a, { c: normCmd(S.mod[a].c), r: String(S.mod[a].r ?? '') }])) }
+      ...Object.fromEntries(['timeout', 'ban', 'unban'].map(a => [a, { c: normCmd(S.mod[a].c), r: String(S.mod[a].r ?? '') }])) },
+    musica: (({ widget, clientId, ...m }) => ({ ...m, comando: normCmd(m.comando), skip: normCmd(m.skip), song: normCmd(m.song),
+      attesa: Math.max(0, Number(m.attesa) || 0), bitsMin: Math.max(0, Number(m.bitsMin) || 0), maxMinuti: Math.max(0, Number(m.maxMinuti) || 0),
+      premio: String(m.premio || '').trim() }))(S.musica)
   };
 }
 function linkOverlay(debug){
@@ -922,6 +1055,15 @@ let twAvvisoServer = '', kickAvvisoServer = '';
 (function ritornoDaTwitch(){
   const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
   const pulisci = () => history.replaceState(null, '', location.pathname);
+  if (h.get('spotify')){
+    mem.set('tab', 'musica');
+    if (h.get('spotify') === 'ok') setTimeout(() => alert('✔ Spotify collegato' + (h.get('login') ? ' come ' + h.get('login') : '') + '!\n\nAccendi “Attiva il song request” e premi 💾 Salva.'), 300);
+    else { const d = h.get('msg') || 'errore sconosciuto';
+      setTimeout(() => alert('Collegamento a Spotify non riuscito: ' + d +
+        (/redirect|invalid_client|INVALID_CLIENT/i.test(d) ? '\n\nControlla che nell\'app Spotify, in Redirect URIs, ci sia esattamente ' + SERVER_SPOTIFY + '/callback e che il Client ID sia giusto.' : '')), 300); }
+    pulisci();
+    return;
+  }
   if (h.get('kickserver')){
     if (h.get('kickserver') === 'ok'){
       mem.set('tab', 'collegamenti');
@@ -1424,7 +1566,7 @@ async function caricaElencoAudio(){
     audioFiles = usati();
   }
   if (!ghToken && st.className === 'ok') st.textContent += ' · collega GitHub per caricarne di nuovi';
-  disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); disegnaEffetti(); controllaRiscattabili();
+  disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); disegnaMusica(); disegnaEffetti(); controllaRiscattabili();
   if ($('eliminaBox').style.display !== 'none') disegnaElimina();
 }
 $('aggiornaAudio').onclick = caricaElencoAudio;
@@ -2312,6 +2454,7 @@ function applicaImpostazioni(U, pagina){
   if (U.ruota && Array.isArray(U.ruota.spicchi)) S.ruota = { ...PREDEFINITE.ruota, ...U.ruota };
   if (U.emote && typeof U.emote === 'object') S.emote = { ...PREDEFINITE.emote, ...U.emote };
   if (U.mod && typeof U.mod === 'object') S.mod = unisciMod(U.mod);
+  if (U.musica && typeof U.musica === 'object') S.musica = unisciMusica(U.musica);
   if (U.effetti && typeof U.effetti === 'object') S.effetti = { ...U.effetti };
   if (pagina && pagina.clientId && !S.clientId) S.clientId = pagina.clientId;
 }
@@ -2596,6 +2739,7 @@ function mostraTab(t){
   const btn = document.querySelector(`.schede [data-tab="${t}"]`);
   const nav = $('schede'); nav.scrollTo({ left: btn.offsetLeft - nav.clientWidth / 2 + btn.clientWidth / 2, behavior: 'smooth' });
   mem.set('tab', t);
+  if (t === 'musica') aggiornaAnteprimaWidget();
   window.scrollTo({ top: 0 });
 }
 document.querySelectorAll('.schede button').forEach(b => { b.onclick = () => mostraTab(b.dataset.tab); });
@@ -2756,6 +2900,140 @@ $('incollaCodiceApp').onclick = async () => {
 $('usaCodiceApp').onclick = () => usaCodiceApp($('codiceApp').value);
 mostraApp();
 
+// ---------- MUSICA: SONG REQUEST ----------
+const SP_CAMPI = { spComando: 'comando', spLista: 'lista', spPremio: 'premio', spVietate: 'vietate', spSkip: 'skip', spSong: 'song' };
+const SP_NUMERI = { spAttesa: 'attesa', spBits: 'bitsMin', spMax: 'maxMinuti' };
+const SP_SPUNTE = { spListaMod: 'listaMod', spEsplicite: 'noEsplicite', spRispondi: 'rispondi' };
+const SP_SCELTE = { spChi: 'chi', spSkipChi: 'skipChi' };
+const SP_RISPOSTE = { spROk: 'ok', spRErr: 'errore', spRSong: 'song', spRSkip: 'skip' };
+function disegnaMusica(){
+  const m = S.musica;
+  $('spAttiva').checked = !!m.attiva; $('spCorpo').style.display = m.attiva ? '' : 'none';
+  for (const [id, k] of Object.entries(SP_CAMPI)) $(id).value = m[k] || '';
+  for (const [id, k] of Object.entries(SP_NUMERI)) $(id).value = m[k] ?? 0;
+  for (const [id, k] of Object.entries(SP_SPUNTE)) $(id).checked = !!m[k];
+  for (const [id, k] of Object.entries(SP_SCELTE)) $(id).value = m[k] || 'tutti';
+  for (const [id, k] of Object.entries(SP_RISPOSTE)) $(id).value = m.risposte[k] ?? '';
+  $('spListaBox').style.display = (m.chi === 'lista' || m.skipChi === 'lista') ? '' : 'none';
+  $('spClientId').value = m.clientId || mem.get('spClientId') || '';
+  $('spPremi').innerHTML = S.riscattabili.map(r => r.nome.trim()).filter(Boolean).map(n => `<option value="${esc(n)}">`).join('');
+  disegnaWidgetMusica();
+}
+for (const [id, k] of Object.entries(SP_CAMPI)) $(id).oninput = e => { S.musica[k] = e.target.value; salva(); };
+for (const [id, k] of Object.entries(SP_NUMERI)) $(id).oninput = e => { S.musica[k] = Math.max(0, Number(e.target.value) || 0); salva(); };
+for (const [id, k] of Object.entries(SP_SPUNTE)) $(id).onchange = e => { S.musica[k] = e.target.checked; salva(); };
+for (const [id, k] of Object.entries(SP_SCELTE)) $(id).onchange = e => { S.musica[k] = e.target.value; $('spListaBox').style.display = (S.musica.chi === 'lista' || S.musica.skipChi === 'lista') ? '' : 'none'; salva(); };
+for (const [id, k] of Object.entries(SP_RISPOSTE)) $(id).oninput = e => { S.musica.risposte[k] = e.target.value; salva(); };
+$('spAttiva').onchange = e => { S.musica.attiva = e.target.checked; $('spCorpo').style.display = S.musica.attiva ? '' : 'none'; salva(); };
+$('spClientId').oninput = e => { S.musica.clientId = e.target.value.replace(/[\s"“”']/g, ''); mem.set('spClientId', S.musica.clientId); salva(); };
+$('spCopiaRedirect').onclick = () => copia(SERVER_SPOTIFY + '/callback', 'Indirizzo copiato ✔ Incollalo in Redirect URIs dell\'app Spotify e premi Add, poi Save.');
+let spCollegato = false;
+async function controllaSpotify(){
+  if (!twChiave){ $('spStato').innerHTML = '⚠️ Prima collega Twitch (o Kick) al bot nella scheda <a href="#" data-vai="collegamenti" style="color:var(--lilla)">🔗 Collegamenti</a>: Spotify usa la stessa chiave del bot.'; return; }
+  try {
+    const r = await fetch(SERVER_SPOTIFY + '/stato', { method: 'POST', headers: { 'x-chiave': twChiave } });
+    const j = await r.json().catch(() => ({}));
+    spCollegato = !!j.collegato;
+    $('spStato').innerHTML = j.collegato ? '<span class="ok">✔ Spotify collegato' + (j.login ? ' come <b>' + esc(j.login) + '</b>' : '') + '</span>'
+      : r.ok ? 'Spotify non è ancora collegato.' : '⚠️ Il server della musica non risponde (' + (j.errore || r.status) + ').';
+    $('spSetup').style.display = j.collegato ? 'none' : ''; $('spEsci').style.display = j.collegato ? '' : 'none';
+  } catch { $('spStato').textContent = '⚠️ Server CuzziBot non raggiungibile.'; }
+}
+$('spCollega').onclick = async () => {
+  const id = ($('spClientId').value || '').replace(/[\s"“”']/g, '');
+  if (!/^[0-9a-f]{32}$/i.test(id)){ alert('Incolla il Client ID dell\'app Spotify (32 lettere e numeri): lo trovi in developer.spotify.com → la tua app → Settings.'); $('spClientId').focus(); return; }
+  if (!twChiave){ alert('Prima collega Twitch al bot (scheda 🔗 Collegamenti → Collega Twitch per sempre): Spotify usa la stessa chiave.'); return; }
+  S.musica.clientId = id; salva();
+  try {
+    const r = await fetch(SERVER_SPOTIFY + '/inizio', { method: 'POST', headers: { 'x-chiave': twChiave, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: id, ritorno: location.origin + location.pathname }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url){ alert('Non riesco a iniziare il collegamento: ' + (j.errore || 'errore ' + r.status)); return; }
+    location.href = j.url;
+  } catch { alert('Server CuzziBot non raggiungibile: riprova tra poco.'); }
+};
+$('spEsci').onclick = async () => {
+  if (!confirm('Scollegare Spotify dal bot? Il song request e il widget smettono di funzionare finché non lo ricolleghi.')) return;
+  await fetch(SERVER_SPOTIFY + '/scollega', { method: 'POST', headers: { 'x-chiave': twChiave } }).catch(() => null);
+  controllaSpotify();
+};
+$('spProva').onclick = async () => {
+  const t = $('spProvaTesto').value.trim(), out = $('spProvaEsito');
+  if (!t){ $('spProvaTesto').focus(); return; }
+  out.textContent = 'cerco…';
+  try {
+    const r = await fetch(SERVER_SPOTIFY + '/richiedi', { method: 'POST', headers: { 'x-chiave': twChiave, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ testo: t, utente: 'Prova dalla pagina', piattaforma: 'twitch', maxSecondi: (Number(S.musica.maxMinuti) || 0) * 60,
+        noEsplicite: !!S.musica.noEsplicite, vietate: S.musica.vietate || '' }) });
+    const j = await r.json().catch(() => ({}));
+    out.innerHTML = j.ok ? '<span class="ok">✔ In coda: <b>' + esc(j.brano.titolo) + '</b> di ' + esc(j.brano.artista) + '</span>' : '<span class="ko">✖ ' + esc(j.errore || 'errore ' + r.status) + '</span>';
+  } catch { out.textContent = '✖ Server CuzziBot non raggiungibile.'; }
+};
+$('spProvaSalta').onclick = async () => {
+  const out = $('spProvaEsito');
+  try {
+    const r = await fetch(SERVER_SPOTIFY + '/salta', { method: 'POST', headers: { 'x-chiave': twChiave, 'Content-Type': 'application/json' }, body: '{}' });
+    const j = await r.json().catch(() => ({}));
+    out.innerHTML = j.ok ? '<span class="ok">⏭️ Saltata</span>' : '<span class="ko">✖ ' + esc(j.errore || 'errore ' + r.status) + '</span>';
+  } catch { out.textContent = '✖ Server CuzziBot non raggiungibile.'; }
+};
+// ----- widget "In riproduzione": aspetto → link -----
+const WM_MISURE_BASE = { amuse: [470, 160], vinile: [480, 180], barra: [420, 90], verticale: [290, 440], cuzzi: [470, 160] };
+// con la prossima canzone il riquadro è un po' più alto
+const WM_MISURE = new Proxy(WM_MISURE_BASE, { get: (o, k) => { const m = o[k]; if (!m) return m;
+  return [m[0], m[1] + (S.musica.widget.prossima && k !== 'barra' ? 22 : 0)]; } });
+function parametriWidget(w){
+  const p = new URLSearchParams();
+  p.set('stile', w.stile); p.set('sfondo', w.sfondo);
+  if (w.font !== 'Quicksand') p.set('font', w.font);
+  if (!w.auto) p.set('colore', String(w.colore || '#b48cff').replace('#', ''));
+  if (Number(w.dim) !== 100) p.set('dim', w.dim);
+  p.set('angoli', w.angoli);
+  if (w.pos !== 'sinistra') p.set('pos', w.pos);
+  if (!w.chiesta) p.set('chiesta', '0');
+  if (!w.tempo) p.set('tempo', '0');
+  if (w.prossima) p.set('prossima', '1');
+  if (w.album) p.set('album', '1');
+  if (!w.etichettaSi) p.set('mostraEtichetta', '0'); else if (w.etichetta && w.etichetta !== 'In riproduzione') p.set('etichetta', w.etichetta);
+  if (w.pausa !== 'nascondi') p.set('pausa', w.pausa);
+  return p;
+}
+const linkWidgetMusica = () => new URL('musica.html', location.href).href.split('#')[0] + '#k=' + encodeURIComponent(twChiave || '') + '&' + parametriWidget(S.musica.widget).toString();
+let wmTimer = 0;
+function aggiornaAnteprimaWidget(){
+  clearTimeout(wmTimer);
+  wmTimer = setTimeout(() => {
+    const w = S.musica.widget, [lw, lh] = WM_MISURE[w.stile] || [470, 160], z = (Number(w.dim) || 100) / 100;
+    const box = $('cardWidgetMusica').querySelector('.wmAnteprima'), fr = $('wmFrame');
+    const W = Math.round(lw * z), Hh = Math.round(lh * z), scala = Math.min(1, (box.clientWidth || 320) / W);
+    fr.style.width = W + 'px'; fr.style.height = Hh + 'px'; fr.style.transform = 'scale(' + scala + ')';
+    box.style.height = Math.round(Hh * scala) + 'px';
+    fr.src = 'musica.html?v=' + VERSIONE + '#demo=1&' + parametriWidget(w).toString();
+    $('wmMisure').textContent = '📐 Misura consigliata della sorgente: ' + Math.round(lw * z) + ' × ' + Math.round(lh * z) + ' (larghezza × altezza).';
+  }, 150);
+}
+const WM_CAMPI = { wmStile: 'stile', wmSfondo: 'sfondo', wmFont: 'font', wmColore: 'colore', wmPos: 'pos', wmPausa: 'pausa', wmEtichetta: 'etichetta' };
+const WM_SPUNTE = { wmAuto: 'auto', wmChiesta: 'chiesta', wmTempo: 'tempo', wmProssima: 'prossima', wmAlbum: 'album', wmEtichettaSi: 'etichettaSi' };
+function disegnaWidgetMusica(){
+  const w = S.musica.widget;
+  for (const [id, k] of Object.entries(WM_CAMPI)) $(id).value = w[k] ?? '';
+  for (const [id, k] of Object.entries(WM_SPUNTE)) $(id).checked = !!w[k];
+  $('wmDim').value = w.dim; $('wmAngoli').value = w.angoli;
+  $('wmDimV').textContent = w.dim + '%'; $('wmAngoliV').textContent = w.angoli + 'px';
+  $('wmColoreBox').style.display = w.auto ? 'none' : '';
+  $('wmEtichetta').style.display = w.etichettaSi ? '' : 'none';
+  aggiornaAnteprimaWidget();
+}
+for (const [id, k] of Object.entries(WM_CAMPI)) $(id).oninput = e => { S.musica.widget[k] = e.target.value; salva(); aggiornaAnteprimaWidget(); };
+for (const [id, k] of Object.entries(WM_SPUNTE)) $(id).onchange = e => { S.musica.widget[k] = e.target.checked; salva(); disegnaWidgetMusica(); };
+$('wmDim').oninput = e => { S.musica.widget.dim = Number(e.target.value); $('wmDimV').textContent = e.target.value + '%'; salva(); aggiornaAnteprimaWidget(); };
+$('wmAngoli').oninput = e => { S.musica.widget.angoli = Number(e.target.value); $('wmAngoliV').textContent = e.target.value + 'px'; salva(); aggiornaAnteprimaWidget(); };
+$('wmCopia').onclick = () => {
+  if (!twChiave){ alert('Prima collega Twitch al bot (scheda 🔗 Collegamenti): il widget usa la chiave del bot.'); return; }
+  const [lw, lh] = WM_MISURE[S.musica.widget.stile] || [470, 160], z = (Number(S.musica.widget.dim) || 100) / 100;
+  copia(linkWidgetMusica(), 'Link del widget copiato ✔\nMoblin: Widget → + → Browser · OBS: Fonti → + → Browser.\nMisura consigliata: ' + Math.round(lw * z) + ' × ' + Math.round(lh * z) + '.\nNon mostrarlo in live: contiene la chiave del bot.');
+};
+
 // ---------- MODERAZIONE ----------
 const MOD_NOMI = { timeout: '⏱️ Timeout', ban: '🔨 Ban', unban: '✅ Unban' };
 function disegnaMod(){
@@ -2812,7 +3090,7 @@ function statoPermessiMod(){
 
 // ---------- AVVIO ----------
 const comandiMigrati = migraComandi();   // !comandi scritto a mano → {comandi} (una volta sola)
-disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); salva();
+disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); disegnaMusica(); salva(); controllaSpotify();
 if (comandiMigrati) setTimeout(() => alert('📋 !comandi ora si aggiorna da solo: nella sua risposta ho messo {comandi} al posto dei comandi di CuzziBot (quelli degli altri bot sono rimasti).\n\nPremi 💾 Salva per mandarlo in live.'), 800);
 mostraTab(inApp && !ghToken ? 'collegamenti' : (mem.get('tab') || 'collegamenti'));
 if (dispositivoNuovo) recuperaDalSito(true).then(ok => { if (ok) location.reload(); });
