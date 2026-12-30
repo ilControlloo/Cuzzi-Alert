@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-30T22:40:47.619Z",
+ "salvato": "2026-12-30T22:41:21.612Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -278,7 +278,8 @@
     "s": "",
     "a": "",
     "chi": "tutti",
-    "cd": 30
+    "cd": 30,
+    "r": "fetch[https://wttr.in/$(optionalvariable)?m&lang=it&format=%l:+%c+%t+(percepiti+%f),+%C,+vento+%w,+umidita+%h]"
    }
   ],
   "comandiRiquadro": false,
