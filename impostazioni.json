@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-30T14:57:45.326Z",
+ "salvato": "2026-12-30T22:38:04.465Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -224,6 +224,38 @@
     "chi": "tutti",
     "cd": 30,
     "r": "👼🏼{utente}  ha la benedizione di Santa Cuzzi al {numero}%👼🏼"
+   },
+   {
+    "c": "!404",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "Error 404: Cervello.exe ha smesso di funzionare. Era già in prova gratuita. Riprovare più tardi."
+   },
+   {
+    "c": "!discord",
+    "s": "",
+    "a": "",
+    "chi": "sub",
+    "cd": 30,
+    "r": "Sei stato appena invitato nel Cuzzi Clan: https://discord.gg/vQnxCzAKpw"
+   },
+   {
+    "c": "!kick",
+    "s": "",
+    "a": "",
+    "chi": "mod",
+    "cd": 30,
+    "r": "Seguimi anche qui! 💚👉🏼 https://kick.com/cuzzi00"
+   },
+   {
+    "c": "!lore",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "🖤💚 “Cuzzi” è l’abbreviazione del mio cognome ma in realtà mi chiamo Sofia, piacere! 🫱🏻‍🫲🏾🥰  Di giorno consegno pacchi Amazon, nel tempo libero mi diverto con makeup, cosplay e bodypainting. 💚🖤"
    }
   ],
   "comandiRiquadro": false,
