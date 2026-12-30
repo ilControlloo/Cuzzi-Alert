@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-30T22:42:10.416Z",
+ "salvato": "2026-12-30T22:47:43.282Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -280,6 +280,14 @@
     "chi": "tutti",
     "cd": 30,
     "r": "fetch[https://wttr.in/$(optionalvariable)?m&lang=it&format=%l:+%c+%t+(percepiti+%f),+%C,+vento+%w,+umidita+%h]"
+   },
+   {
+    "c": "!domenica",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "Cuzzi ha ricevuto la domanda \"Ma anche di domenica?\" $(count) volte.👷🏻‍♀️🚐📦"
    }
   ],
   "comandiRiquadro": false,
