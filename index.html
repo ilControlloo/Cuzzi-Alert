@@ -585,6 +585,7 @@
     <label for="wmPausa">Quando Spotify è in pausa</label>
     <select id="wmPausa"><option value="nascondi">Il widget sparisce</option><option value="mostra">Resta con la canzone ferma</option></select>
     <button type="button" id="wmCopia">📋 Copia il link del widget</button>
+    <button type="button" id="wmCopiaProva" class="sec">🔍 Link di prova (scrive cosa riceve)</button>
     <p class="aiuto" id="wmMisure"></p>
     <p class="aiuto">In Moblin: Widget → + → <b>Browser</b>, incolla il link. In OBS: Fonti → + → <b>Browser</b>.
       Il link contiene la chiave del bot: non mostrarlo in live e non mandarlo a nessuno.</p>
@@ -842,7 +843,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-30g';
+const VERSIONE = '2026-12-30h';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -3028,6 +3029,10 @@ for (const [id, k] of Object.entries(WM_CAMPI)) $(id).oninput = e => { S.musica.
 for (const [id, k] of Object.entries(WM_SPUNTE)) $(id).onchange = e => { S.musica.widget[k] = e.target.checked; salva(); disegnaWidgetMusica(); };
 $('wmDim').oninput = e => { S.musica.widget.dim = Number(e.target.value); $('wmDimV').textContent = e.target.value + '%'; salva(); aggiornaAnteprimaWidget(); };
 $('wmAngoli').oninput = e => { S.musica.widget.angoli = Number(e.target.value); $('wmAngoliV').textContent = e.target.value + 'px'; salva(); aggiornaAnteprimaWidget(); };
+$('wmCopiaProva').onclick = () => {
+  if (!twChiave){ alert('Prima collega Twitch al bot (scheda 🔗 Collegamenti): il widget usa la chiave del bot.'); return; }
+  copia(linkWidgetMusica() + '&debug=1', 'Link di prova copiato ✔\nMettilo al posto del link del widget in Moblin: in basso compare una riga che dice cosa riceve da Spotify.\nQuando funziona, rimetti il link normale.');
+};
 $('wmCopia').onclick = () => {
   if (!twChiave){ alert('Prima collega Twitch al bot (scheda 🔗 Collegamenti): il widget usa la chiave del bot.'); return; }
   const [lw, lh] = WM_MISURE[S.musica.widget.stile] || [470, 160], z = (Number(S.musica.widget.dim) || 100) / 100;

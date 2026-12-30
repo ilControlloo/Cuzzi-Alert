@@ -15,6 +15,8 @@
   body.destra #w{left:auto;right:12px;transform-origin:top right}
   body.centro #w{left:50%;transform:translateX(-50%) scale(var(--z));transform-origin:top center}
   #w.nascosto{opacity:0}
+  #diag{position:fixed;left:6px;bottom:6px;right:6px;font:12px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.75);padding:6px 8px;border-radius:8px;white-space:pre-wrap;display:none}
+  body.debug #diag{display:block}
   .card{position:relative;overflow:hidden;border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.35)}
   .sfondo{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(26px) saturate(1.4) brightness(.6);transform:scale(1.15);transition:background-image .8s}
   .velo{position:absolute;inset:0;background:linear-gradient(120deg,rgba(0,0,0,.35),rgba(0,0,0,.15))}
@@ -84,6 +86,7 @@
 </style>
 </head>
 <body>
+<div id="diag"></div>
 <div id="w" class="nascosto">
   <div class="card">
     <div class="sfondo" id="sfondo"></div><div class="velo"></div>
@@ -108,6 +111,9 @@
   const si = (k, def = true) => o(k) === null ? def : o(k) !== '0';
   const CHIAVE = o('k') || o('tws') || '';
   const DEMO = o('demo') === '1';
+  const DEBUG = o('debug') === '1';
+  if (DEBUG) document.body.classList.add('debug');
+  const diag = t => { if (DEBUG) document.getElementById('diag').textContent = new Date().toLocaleTimeString('it-IT') + '  ' + t; };
   const $ = id => document.getElementById(id);
   const root = document.documentElement.style;
 
@@ -217,17 +223,30 @@
   setInterval(aggiornaTempo, 1000);
 
   // ---------- dati: ogni 3 secondi dal server di CuzziBot ----------
-  let errori = 0;
+  // con la rete del telefono una richiesta può restare appesa per sempre: dopo 8 s la lascio perdere,
+  // e un controllo a parte fa ripartire tutto se per 30 s non è arrivato niente
+  let errori = 0, ultimoGiro = Date.now(), prossimo = 0;
   async function leggi(){
     if (DEMO) return;
+    clearTimeout(prossimo); ultimoGiro = Date.now();
+    const ctrl = window.AbortController ? new AbortController() : null;
+    const stop = setTimeout(() => ctrl && ctrl.abort(), 8000);
     try {
-      const r = await fetch(SERVER + '/ora', { method: 'POST', headers: { 'x-chiave': CHIAVE, 'Content-Type': 'application/json' }, body: '{}' });
+      const r = await fetch(SERVER + '/ora', { method: 'POST', cache: 'no-store', headers: { 'x-chiave': CHIAVE, 'Content-Type': 'application/json' }, body: '{}', ...(ctrl ? { signal: ctrl.signal } : {}) });
       const j = await r.json();
-      if (j.errore){ errori++; if (errori === 1) console.warn('CuzziBot musica:', j.errore); mostra(null); }
-      else { errori = 0; mostra(j); }
-    } catch (e){ errori++; }
-    setTimeout(leggi, errori > 5 ? 15000 : 3000);
+      if (j.errore){ errori++; diag('⚠️ ' + j.errore); mostra(null); }
+      else {
+        errori = 0; mostra(j);
+        diag(j.titolo ? (j.suona ? '▶️ ' : '⏸️ ') + j.titolo + ' – ' + j.artista + (j.suona ? '' : '  (in pausa' + (inPausa === 'nascondi' ? ': il widget è nascosto)' : ')'))
+                      : '⏹️ Spotify non sta suonando niente: il widget resta nascosto finché non parte una canzone');
+      }
+    } catch (e){ errori++; diag('📶 Server non raggiungibile (' + (e && e.name === 'AbortError' ? 'troppo lento' : (e && e.message) || 'errore') + '), riprovo…'); }
+    clearTimeout(stop);
+    prossimo = setTimeout(leggi, errori > 5 ? 10000 : 3000);
   }
+  setInterval(() => { if (!DEMO && CHIAVE && Date.now() - ultimoGiro > 30000) leggi(); }, 10000);
+  // quando Moblin/OBS rimette in primo piano il widget riparte subito
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !DEMO && CHIAVE) leggi(); });
   const COPERTINA_DEMO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fa2"/><stop offset="1" stop-color="#6a3df0"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><text x="50" y="66" font-size="46" text-anchor="middle" fill="#fff">♪</text></svg>');
   if (DEMO){
     const demo = [
