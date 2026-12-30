@@ -28,18 +28,26 @@
     min-width:min(20em,86vw);max-width:86vw;box-sizing:border-box;
     padding:1em 1.6em 1em 1.1em;font-size:calc(clamp(14px,2.4vw,30px) * var(--zs,1));
     color:#fff;background:var(--fondo);
-    border:2px solid var(--lilla);border-radius:1.1em;
+    border:2px solid transparent;border-radius:1.1em;
+    /* bordo a cristallo: lilla chiaro → viola, come il logo */
+    background:linear-gradient(var(--fondo),var(--fondo)) padding-box,
+      linear-gradient(135deg,#f3eaff,#c9a7ff 35%,#7a4fe0 60%,#e2d1ff 80%,#9b6dff) border-box;
     box-shadow:0 0 .9em rgba(155,109,255,.55), inset 0 0 1.2em rgba(201,167,255,.12);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     animation:entra .55s cubic-bezier(.2,1.3,.4,1) both;
   }
   .alert.esce{animation:esce .45s ease-in both}
+  /* riflesso che attraversa il riquadro, come la luce sui cristalli */
+  .alert::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.13) 47%,rgba(255,255,255,.24) 50%,rgba(255,255,255,.13) 53%,transparent 60%) no-repeat;
+    background-size:250% 100%;animation:riflesso 3.6s ease-in-out .5s infinite}
+  @keyframes riflesso{0%{background-position:130% 0}55%,100%{background-position:-30% 0}}
   #stage.basso .alert{animation-name:entraBasso}
   #stage.basso .alert.esce{animation-name:esceBasso}
   #stage.centro .alert{animation-name:entraCentro}
   #stage.centro .alert.esce{animation-name:esceCentro}
 
-  .gemma{flex:0 0 auto;width:2.6em;height:2.6em;filter:drop-shadow(0 0 .35em rgba(201,167,255,.9));
+  .gemma{flex:0 0 auto;width:2.9em;height:2.9em;object-fit:contain;filter:drop-shadow(0 0 .35em rgba(201,167,255,.9));
     animation:brilla 2.2s ease-in-out infinite}
   .testo{display:flex;flex-direction:column;gap:.15em;min-width:0}
   .titolo{font-size:.62em;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--lilla)}
@@ -123,7 +131,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2026-12-30h';
+const VERSIONE = '2026-12-30i';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -174,12 +182,9 @@ const VERSIONE = '2026-12-30h';
   }
 
   // ---------------- CODA ALERT ----------------
-  const GEMMA = `<svg class="gemma" viewBox="0 0 64 64" aria-hidden="true">
-    <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f1e8ff"/><stop offset=".45" stop-color="#c9a7ff"/><stop offset="1" stop-color="#7a4fe0"/></linearGradient></defs>
-    <path d="M18 8h28l14 16-28 34L4 24z" fill="url(#g1)"/>
-    <path d="M4 24h56M18 8l6 16 8 34M46 8l-6 16-8 34M24 24l8-16 8 16" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linejoin="round"/>
-  </svg>`;
+  // il logo nuovo di CuzziBot (la C di cristalli)
+  const GEMMA = `<img class="gemma" src="logo-c.png" alt="" aria-hidden="true">`;
+  new Image().src = 'logo-c.png';   // pronto prima del primo alert
 
   const coda = [];
   let occupato = false;

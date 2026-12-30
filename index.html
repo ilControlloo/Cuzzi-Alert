@@ -39,10 +39,12 @@
   /* logo CuzziBot */
   .logo{display:flex;align-items:center;gap:.3em;font-family:"Fredoka","Quicksand",system-ui,sans-serif;font-weight:700;letter-spacing:.01em;line-height:1}
   .testata h1.logo{font-size:1.75rem}
-  .logoTesto{background:linear-gradient(100deg,#ffd6f5 0%,#ff8fd8 30%,#c9a7ff 62%,#9b6dff 100%);-webkit-background-clip:text;background-clip:text;
-    color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 10px rgba(201,167,255,.45)) drop-shadow(0 2px 0 rgba(75,47,122,.9))}
+  /* come il logo: cristallo lilla con i riflessi e il bordo viola scuro */
+  .logoTesto{background:linear-gradient(160deg,#f6efff 0%,#d9c2ff 28%,#b48cff 52%,#e7d8ff 64%,#9466f0 82%,#7a4fe0 100%);-webkit-background-clip:text;background-clip:text;
+    color:transparent;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(1px 0 0 #5b34b0) drop-shadow(-1px 0 0 #5b34b0) drop-shadow(0 1px 0 #5b34b0) drop-shadow(0 -1px 0 #5b34b0) drop-shadow(0 0 10px rgba(201,167,255,.5))}
   .logoBot{font-weight:600;margin-left:.04em}
-  .logoGemma{font-size:.85em;filter:drop-shadow(0 0 6px rgba(155,109,255,.9));animation:gemma 3.2s ease-in-out infinite}
+  .logoGemma{width:1.45em;height:1.45em;object-fit:contain;filter:drop-shadow(0 0 6px rgba(155,109,255,.9));animation:gemma 3.2s ease-in-out infinite}
   .logoStella{font-size:.55em;color:#ffe9a8;align-self:flex-start;margin-top:-.1em;animation:stella 2.4s ease-in-out infinite}
   @keyframes gemma{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}
   @keyframes stella{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
@@ -170,7 +172,7 @@
 <body>
 <header class="testata">
   <div class="testataDentro">
-    <h1 class="logo" aria-label="CuzziBot"><span class="logoGemma" aria-hidden="true">💎</span><span class="logoTesto"><span class="logoCuzzi">Cuzzi</span><span class="logoBot">Bot</span></span><span class="logoStella" aria-hidden="true">✦</span></h1>
+    <h1 class="logo" aria-label="CuzziBot"><img class="logoGemma" src="logo-c.png" alt="" aria-hidden="true"><span class="logoTesto"><span class="logoCuzzi">Cuzzi</span><span class="logoBot">Bot</span></span><span class="logoStella" aria-hidden="true">✦</span></h1>
     <p class="aiuto" id="versioneTesto" style="margin:0"></p>
   </div>
   <div class="cercaBox">
@@ -843,7 +845,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-30h';
+const VERSIONE = '2026-12-30i';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -1309,7 +1311,8 @@ const fileAudio = () => audioFiles.filter(f => AUDIO_RE.test(f) || /\.(mp4|mov)$
 const fileAnim = () => audioFiles.filter(f => ANIM_RE.test(f));
 // file del sito che non sono suoni/animazioni da scegliere (l'icona dell'app è un png ma non è un'animazione)
 const PAGINE_SITO = ['index.html', 'overlay.html', 'impostazioni.json'];
-const NON_MEDIA = ['icona-app.png'];
+const LOGHI = ['icona-app.png', 'logo-c.png', 'logo-scritta.png', 'logo-cuzzibot.png'];
+const NON_MEDIA = LOGHI;
 const eMedia = f => MEDIA_RE.test(f) && !NON_MEDIA.includes(f.toLowerCase());
 let altriFiles = [];      // altri file nella cartella principale del sito (eliminabili)
 let tuttiFileSito = [];   // tutti i nomi, per avvisare prima di sostituire
@@ -1610,7 +1613,7 @@ $('fileAudio').onchange = async e => {
   const nomiAltri = [];
   for (const f of altri){
     const n = nomeAltro(f.name);
-    if (PAGINE_SITO.includes(n.toLowerCase()) && n.toLowerCase() !== 'icona-app.png'){
+    if (PAGINE_SITO.includes(n.toLowerCase()) && !LOGHI.includes(n.toLowerCase())){
       alert('“' + f.name + '” non lo carico: ' + n + ' è gestito dalla pagina (per le impostazioni usa “💾 Salva”).'); continue;
     }
     if (nomiAltri.includes(n)){ alert('Due file si chiamano ' + n + ': ne carico solo uno.'); continue; }
