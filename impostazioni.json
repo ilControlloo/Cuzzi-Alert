@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-29T22:40:32.207Z",
+ "salvato": "2026-12-30T12:35:35.703Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -320,7 +320,9 @@
   "ttsVolume": 1,
   "esclusi": "",
   "riscattabiliChi": {},
-  "riscattabiliEsclusi": {},
+  "riscattabiliEsclusi": {
+   "Text-to-Speech": "bloodcrown_"
+  },
   "mod": {
    "attiva": true,
    "twitch": "ilcontrolloo",
@@ -338,6 +340,29 @@
    "unban": {
     "c": "!unpollo",
     "r": "✅ {bersaglio} è stato sbannato da {utente}"
+   }
+  },
+  "musica": {
+   "attiva": true,
+   "comando": "!song",
+   "chi": "tutti",
+   "lista": "",
+   "listaMod": true,
+   "attesa": 60,
+   "premio": "Song Request🎶",
+   "bitsMin": 0,
+   "maxMinuti": 10,
+   "noEsplicite": true,
+   "vietate": "",
+   "skip": "!skip",
+   "skipChi": "mod",
+   "song": "!song",
+   "rispondi": true,
+   "risposte": {
+    "ok": "🎵 {titolo} di {artista} è in coda! (chiesta da {utente})",
+    "errore": "⚠️ {utente}: {errore}",
+    "song": "🎶 Ora suona: {titolo} di {artista}{chiesta}",
+    "skip": "⏭️ Canzone saltata da {utente}"
    }
   }
  },
