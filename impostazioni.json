@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-30T22:40:32.285Z",
+ "salvato": "2026-12-30T22:40:47.619Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -272,6 +272,13 @@
     "chi": "tutti",
     "cd": 30,
     "r": "https://ko-fi.com/cuzzi00/goal?g=0"
+   },
+   {
+    "c": "!meteo",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30
    }
   ],
   "comandiRiquadro": false,
