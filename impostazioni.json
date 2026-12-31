@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-30T22:47:43.282Z",
+ "salvato": "2026-12-31T08:22:42.147Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -288,6 +288,14 @@
     "chi": "tutti",
     "cd": 30,
     "r": "Cuzzi ha ricevuto la domanda \"Ma anche di domenica?\" $(count) volte.👷🏻‍♀️🚐📦"
+   },
+   {
+    "c": "!so",
+    "s": "",
+    "a": "",
+    "chi": "tutti",
+    "cd": 30,
+    "r": "Andate subito a seguire {bersaglio} su Kick: https://kick.com/{bersaglio} e su Twitch: https://twitch.tv/{bersaglio}!"
    }
   ],
   "comandiRiquadro": false,
