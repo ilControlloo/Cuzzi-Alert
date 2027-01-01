@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2027-01-01T18:57:37.958Z",
+ "salvato": "2027-01-01T21:34:10.880Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -463,6 +463,18 @@
     "song": "🎶 Ora suona: {titolo} di {artista}{chiesta}",
     "skip": "⏭️ Canzone saltata da {utente}"
    }
+  },
+  "clip": {
+   "attiva": true,
+   "ordine": "visite",
+   "periodo": "sempre",
+   "minSec": 0,
+   "maxSec": 0,
+   "pausa": 1,
+   "volume": 0.8,
+   "soloEvidenza": false,
+   "priorita": [],
+   "esclusi": []
   }
  },
  "pagina": {
