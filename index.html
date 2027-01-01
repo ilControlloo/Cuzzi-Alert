@@ -63,6 +63,15 @@
   .fila2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
   .wmAnteprima{margin:10px 0;border-radius:14px;overflow:hidden;background:repeating-conic-gradient(#2a1d3d 0% 25%,#21162f 0% 50%) 0 0/22px 22px;height:200px;position:relative}
   .wmAnteprima iframe{border:0;display:block;background:transparent;transform-origin:top left;position:absolute;left:0;top:0}
+  .clipRiga{display:grid;grid-template-columns:96px 1fr;gap:8px 10px;align-items:center}
+  .clipRiga img{width:96px;height:54px;object-fit:cover;border-radius:8px;background:#000}
+  .clipRiga .clipTesti{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .clipRiga .clipTesti b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .clipRiga .clipTesti span{font-size:.82em;opacity:.8}
+  .clipRiga .clipBottoni{grid-column:1 / -1;display:flex;gap:6px;align-items:center}
+  .clipRiga .clipBottoni button{flex:1;margin:0;padding:7px 8px}
+  .clipVedi{text-decoration:none;font-size:1.3em;padding:0 6px}
+  .clipRiga.spenta{opacity:.5}
   .serverBox{margin:10px 0;padding:10px 12px;border:1px dashed var(--ametista);border-radius:12px;background:#170d26}
   .serverBox h3{margin:0 0 4px;font-size:1rem}
   .serverBox .consigliato{font-size:.7rem;background:var(--ametista);color:#fff;border-radius:999px;padding:.15em .6em;vertical-align:middle}
@@ -185,6 +194,7 @@
     <button type="button" data-tab="riscattabili">🎁 Riscattabili</button>
     <button type="button" data-tab="moderazione">🛡️ Moderazione</button>
     <button type="button" data-tab="musica">🎶 Musica</button>
+    <button type="button" data-tab="clip">🎬 Clip</button>
     <button type="button" data-tab="comandi">💬 Comandi</button>
     <button type="button" data-tab="ruota">🎡 Ruota</button>
     <button type="button" data-tab="voce">🗣️ Voce</button>
@@ -593,6 +603,52 @@
       Il link contiene la chiave del bot: non mostrarlo in live e non mandarlo a nessuno.</p>
   </div>
 
+  <!-- CLIP DEL CANALE -->
+  <div class="card" data-tab="clip" id="cardClip">
+    <h2>🎬 Clip del canale</h2>
+    <p class="aiuto">Un widget che manda in onda <b>le clip Twitch del canale di Sofia</b>, una dopo l'altra, con il loro audio.
+      Funziona sia in <b>orizzontale</b> sia in <b>verticale</b> (se la clip ha la versione verticale usa quella). Le scelte qui sotto
+      arrivano al widget da sole dopo 💾 Salva, senza cambiare il link.</p>
+    <div id="clPermesso" class="serverBox"></div>
+    <label class="toggle"><input type="checkbox" id="clAttiva"> Il widget manda le clip (se lo spegni, resta trasparente)</label>
+    <div class="fila2"><div><label for="clOrdine">In che ordine</label><select id="clOrdine">
+        <option value="visite">👁️ Le più viste prima</option><option value="recenti">🆕 Le più recenti prima</option><option value="casuale">🎲 A caso</option></select></div>
+      <div><label for="clPeriodo">Quali clip</label><select id="clPeriodo">
+        <option value="sempre">Di sempre</option><option value="anno">Ultimo anno</option><option value="tremesi">Ultimi 3 mesi</option><option value="mese">Ultimo mese</option><option value="settimana">Ultima settimana</option></select></div></div>
+    <div class="fila2"><div><label for="clMin">Durata minima (secondi)</label><input id="clMin" type="number" min="0" max="60" step="1"></div>
+      <div><label for="clMax">Durata massima (0 = tutte)</label><input id="clMax" type="number" min="0" max="120" step="1"></div></div>
+    <div class="fila2"><div><label for="clPausa">Pausa tra una clip e l'altra (secondi)</label><input id="clPausa" type="number" min="0" max="600" step="1"></div>
+      <div><label for="clVol">🔊 Volume <span id="clVolV"></span></label><input id="clVol" type="range" min="0" max="100" step="5"></div></div>
+    <label class="toggle"><input type="checkbox" id="clEvidenza"> Solo le clip “in evidenza” del canale</label>
+
+    <h3>📋 Le clip e cosa mandare prima</h3>
+    <p class="aiuto">⭐ <b>Prima</b>: la clip va in onda prima di tutte le altre (nell'ordine in cui le segni: 1°, 2°, 3°…).
+      🚫 <b>Salta</b>: quella clip non va mai in onda. Le altre seguono l'ordine scelto sopra.</p>
+    <div class="fila2"><button type="button" id="clCarica">🔄 Carica le clip</button><button type="button" id="clSvuota" class="sec">Togli tutte le ⭐</button></div>
+    <input id="clCerca" type="text" autocomplete="off" placeholder="🔍 cerca una clip per titolo o per chi l'ha fatta" style="margin-top:8px">
+    <div id="clStato" class="aiuto"></div>
+    <div id="clElenco"></div>
+  </div>
+
+  <div class="card" data-tab="clip" id="cardWidgetClip">
+    <h2>📺 Widget delle clip</h2>
+    <label for="clFormato">Forma del widget</label>
+    <select id="clFormato"><option value="orizzontale">▭ Orizzontale (16:9, per OBS o una live orizzontale)</option><option value="verticale">▯ Verticale (9:16, per Moblin in verticale)</option></select>
+    <label for="clAdatta">Se la clip non ha la forma del widget</label>
+    <select id="clAdatta"><option value="sfocato">Intera, con la clip sfocata dietro (come TikTok)</option><option value="bande">Intera, con le bande nere</option><option value="ritaglia">Riempie tutto (taglia i lati)</option></select>
+    <label for="clInfo">Titolo e visualizzazioni della clip</label>
+    <select id="clInfo"><option value="basso">In basso</option><option value="alto">In alto</option><option value="0">Non mostrare</option></select>
+    <label class="toggle"><input type="checkbox" id="clCornice"> Cornice a cristallo di CuzziBot</label>
+    <label class="toggle"><input type="checkbox" id="clFondo"> Fondo nero dietro la clip</label>
+    <label for="clAngoli">⬜ Angoli arrotondati <span id="clAngoliV"></span></label><input id="clAngoli" type="range" min="0" max="60" step="1">
+    <div class="wmAnteprima" id="clAnteprima"><iframe id="clFrame" title="Anteprima del widget delle clip" scrolling="no"></iframe></div>
+    <button type="button" id="clCopia">📋 Copia il link del widget</button>
+    <button type="button" id="clCopiaProva" class="sec">🔍 Link di prova (scrive cosa fa)</button>
+    <p class="aiuto" id="clMisure"></p>
+    <p class="aiuto">In Moblin: Widget → + → <b>Browser</b>, incolla il link, Mode “Periodic, audio and video”. In OBS: Fonti → + → <b>Browser</b>
+      e spunta “Controlla l'audio tramite OBS” se vuoi regolarne il volume. Il link contiene la chiave del bot: non mostrarlo in live.</p>
+  </div>
+
   <!-- MODERAZIONE -->
   <div class="card" data-tab="moderazione" id="cardMod">
     <h2>🛡️ Moderazione</h2>
@@ -845,7 +901,7 @@
 </div>
 
 <script>
-const VERSIONE = '2026-12-30i';
+const VERSIONE = '2027-01-01a';
 // ---------- IMPOSTAZIONI ----------
 const NOMI = { follow:'Follow', sub:'Sub', resub:'Resub', gift:'Sub regalati', bits:'Bits', kicks:'Kicks', raid:'Raid', premio:'Riscattabile (suono base)' };
 const PREDEFINITE = {
@@ -867,6 +923,8 @@ const PREDEFINITE = {
   effetti: {},       // { 'video.mp4': { modo: 'verde'|'doppio', colore, tol, morb } }
   comandi: [],       // [{c:'!sirena', file, img, chi:'tutti', cd:30}]
   comandiRiquadro: false,
+  clip: { attiva: true, ordine: 'visite', periodo: 'sempre', minSec: 0, maxSec: 0, pausa: 5, volume: 0.8, soloEvidenza: false, priorita: [], esclusi: [],
+          widget: { formato: 'orizzontale', adatta: 'sfocato', info: 'basso', cornice: false, fondo: true, angoli: 0 } },
   musica: { attiva: false, comando: '!sr', chi: 'tutti', lista: '', listaMod: true, attesa: 60, premio: '', bitsMin: 0,
             maxMinuti: 10, noEsplicite: false, vietate: '', skip: '!skip', skipChi: 'mod', song: '!song', rispondi: true, clientId: '',
             risposte: { ok: '🎵 {titolo} di {artista} è in coda! (chiesta da {utente})', errore: '⚠️ {utente}: {errore}',
@@ -906,6 +964,9 @@ S.mod = unisciMod(S.mod);
 const unisciMusica = m => { m = m && typeof m === 'object' ? m : {}; const P = PREDEFINITE.musica;
   return { ...P, ...m, risposte: { ...P.risposte, ...(m.risposte || {}) }, widget: { ...P.widget, ...(m.widget || {}) } }; };
 S.musica = unisciMusica(S.musica);
+const unisciClip = c => { c = c && typeof c === 'object' ? c : {}; const P = PREDEFINITE.clip;
+  return { ...P, ...c, priorita: Array.isArray(c.priorita) ? c.priorita : [], esclusi: Array.isArray(c.esclusi) ? c.esclusi : [], widget: { ...P.widget, ...(c.widget || {}) } }; };
+S.clip = unisciClip(S.clip);
 if (!Array.isArray(S.ruota.spicchi) || S.ruota.spicchi.length < 2) S.ruota.spicchi = [...PREDEFINITE.ruota.spicchi];
 if (!Array.isArray(S.ruota.colori)) S.ruota.colori = [];
 if (!Array.isArray(S.ruota.suoniSpicchi)) S.ruota.suoniSpicchi = [];
@@ -984,7 +1045,10 @@ function perOverlay(){
       ...Object.fromEntries(['timeout', 'ban', 'unban'].map(a => [a, { c: normCmd(S.mod[a].c), r: String(S.mod[a].r ?? '') }])) },
     musica: (({ widget, clientId, ...m }) => ({ ...m, comando: normCmd(m.comando), skip: normCmd(m.skip), song: normCmd(m.song),
       attesa: Math.max(0, Number(m.attesa) || 0), bitsMin: Math.max(0, Number(m.bitsMin) || 0), maxMinuti: Math.max(0, Number(m.maxMinuti) || 0),
-      premio: String(m.premio || '').trim() }))(S.musica)
+      premio: String(m.premio || '').trim() }))(S.musica),
+    clip: (({ widget, ...c }) => ({ ...c, minSec: Math.max(0, Number(c.minSec) || 0), maxSec: Math.max(0, Number(c.maxSec) || 0),
+      pausa: Math.max(0, Number(c.pausa) || 0), volume: Math.max(0, Math.min(1, Number(c.volume ?? .8))),
+      priorita: (c.priorita || []).slice(0, 200), esclusi: (c.esclusi || []).slice(0, 500) }))(S.clip)
   };
 }
 function linkOverlay(debug){
@@ -1117,7 +1181,7 @@ function linkAccesso(redirectUri = 'http://localhost'){
   u.searchParams.set('response_type','token');
   u.searchParams.set('client_id', id);
   u.searchParams.set('redirect_uri', redirectUri);
-  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat moderator:manage:banned_users');
+  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat moderator:manage:banned_users channel:manage:clips');
   u.searchParams.set('force_verify','true');
   return u.toString();
 }
@@ -1169,7 +1233,7 @@ $('collegaTwServer').onclick = async () => {
   u.searchParams.set('response_type', 'code');
   u.searchParams.set('client_id', id);
   u.searchParams.set('redirect_uri', SERVER_TW + '/callback');
-  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat moderator:manage:banned_users');
+  u.searchParams.set('scope', 'channel:read:redemptions moderator:read:followers channel:read:subscriptions bits:read user:write:chat moderator:manage:banned_users channel:manage:clips');
   u.searchParams.set('force_verify', 'true');
   u.searchParams.set('state', st);
   location.href = u.toString();
@@ -1256,6 +1320,7 @@ async function controllaTwitch(){
   const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers:{ Authorization:'OAuth ' + token } }).catch(() => null);
   if (r && r.ok){
     twInfo = await r.json();
+    setTimeout(statoPermessoClip);
     setTimeout(statoPermessiMod);
     if (twInfo.login && S.twLogin !== twInfo.login){ S.twLogin = twInfo.login; if ($('twLogin')) $('twLogin').value = twInfo.login; }
     const giorni = twServerOk ? 999 : Math.round(twInfo.expires_in/86400);
@@ -1570,7 +1635,7 @@ async function caricaElencoAudio(){
     audioFiles = usati();
   }
   if (!ghToken && st.className === 'ok') st.textContent += ' · collega GitHub per caricarne di nuovi';
-  disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); disegnaMusica(); disegnaEffetti(); controllaRiscattabili();
+  disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); disegnaMusica(); disegnaClip(); disegnaEffetti(); controllaRiscattabili();
   if ($('eliminaBox').style.display !== 'none') disegnaElimina();
 }
 $('aggiornaAudio').onclick = caricaElencoAudio;
@@ -2459,6 +2524,7 @@ function applicaImpostazioni(U, pagina){
   if (U.emote && typeof U.emote === 'object') S.emote = { ...PREDEFINITE.emote, ...U.emote };
   if (U.mod && typeof U.mod === 'object') S.mod = unisciMod(U.mod);
   if (U.musica && typeof U.musica === 'object') S.musica = unisciMusica(U.musica);
+  if (U.clip && typeof U.clip === 'object') S.clip = unisciClip(U.clip);
   if (U.effetti && typeof U.effetti === 'object') S.effetti = { ...U.effetti };
   if (pagina && pagina.clientId && !S.clientId) S.clientId = pagina.clientId;
 }
@@ -2744,6 +2810,7 @@ function mostraTab(t){
   const nav = $('schede'); nav.scrollTo({ left: btn.offsetLeft - nav.clientWidth / 2 + btn.clientWidth / 2, behavior: 'smooth' });
   mem.set('tab', t);
   if (t === 'musica') aggiornaAnteprimaWidget();
+  if (t === 'clip'){ aggiornaAnteprimaClip(); if (!clipCaricate) caricaClip(); }
   window.scrollTo({ top: 0 });
 }
 document.querySelectorAll('.schede button').forEach(b => { b.onclick = () => mostraTab(b.dataset.tab); });
@@ -3042,6 +3109,121 @@ $('wmCopia').onclick = () => {
   copia(linkWidgetMusica(), 'Link del widget copiato ✔\nMoblin: Widget → + → Browser · OBS: Fonti → + → Browser.\nMisura consigliata: ' + Math.round(lw * z) + ' × ' + Math.round(lh * z) + '.\nNon mostrarlo in live: contiene la chiave del bot.');
 };
 
+// ---------- CLIP DEL CANALE ----------
+const SERVER_TWITCH_BOT = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/twitch';
+let clipCaricate = null, permessoVideoClip = null;
+const fmtDurata = s => { s = Math.round(s); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + 's'; };
+function statoPermessoClip(){
+  const box = $('clPermesso'); if (!box) return;
+  const haPermesso = permessoVideoClip ?? !!(twInfo && (twInfo.scopes || []).some(x => x === 'channel:manage:clips' || x === 'editor:manage:clips'));
+  if (!twChiave){ box.innerHTML = '<div class="avviso">⚠️ Prima collega Twitch al bot nella scheda 🔗 Collegamenti (“Collega Twitch per sempre”).</div>'; return; }
+  box.innerHTML = haPermesso
+    ? '<div class="ok">✔ Il bot può prendere le clip in alta qualità, anche in verticale.</div>'
+    : '<div class="avviso">🔑 Per far vedere le clip pulite (senza il lettore di Twitch sopra) e in verticale, il bot ha bisogno di un permesso in più. Premi qui sotto e accedi con l\'account di Sofia: il link di Moblin/OBS non cambia. Senza permesso il widget usa il lettore di Twitch.</div>';
+  if (!haPermesso){ const b = document.createElement('button'); b.type = 'button'; b.textContent = '🔑 Dai il permesso per le clip'; b.onclick = () => $('collegaTwServer').click(); box.append(b); }
+}
+async function caricaClip(){
+  const st = $('clStato');
+  if (!twChiave){ st.textContent = 'Serve il collegamento del bot a Twitch (scheda 🔗 Collegamenti).'; statoPermessoClip(); return; }
+  st.textContent = 'carico le clip…';
+  try {
+    const r = await fetch(SERVER_TWITCH_BOT + '/clips', { method: 'POST', headers: { 'x-chiave': twChiave, 'Content-Type': 'application/json' }, body: JSON.stringify({ periodo: S.clip.periodo }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.errore){ st.textContent = '⚠️ ' + (j.errore || 'errore ' + r.status); return; }
+    clipCaricate = j.clip || []; permessoVideoClip = j.permesso_video !== false;
+    statoPermessoClip(); disegnaElencoClip();
+  } catch { st.textContent = '⚠️ Server CuzziBot non raggiungibile.'; }
+}
+// la stessa scelta che fa il widget: prima le ⭐, poi le altre nell'ordine scelto
+function ordineClip(){
+  const c = S.clip, esclusi = new Set(c.esclusi), min = Number(c.minSec) || 0, max = Number(c.maxSec) || 0;
+  const tutte = (clipCaricate || []).slice();
+  const buona = x => !esclusi.has(x.id) && x.durata >= min && (!max || x.durata <= max) && (!c.soloEvidenza || x.in_evidenza);
+  const prima = c.priorita.map(id => tutte.find(x => x.id === id)).filter(Boolean);
+  let resto = tutte.filter(x => !prima.includes(x));
+  if (c.ordine === 'recenti') resto.sort((a, b) => String(b.creata).localeCompare(String(a.creata)));
+  else resto.sort((a, b) => b.visite - a.visite);
+  return [...prima, ...resto].map(x => ({ ...x, va: buona(x) }));
+}
+function disegnaElencoClip(){
+  const box = $('clElenco'), st = $('clStato');
+  if (!clipCaricate){ box.innerHTML = ''; return; }
+  const filtro = ($('clCerca').value || '').trim().toLowerCase();
+  const elenco = ordineClip();
+  const vanno = elenco.filter(x => x.va).length;
+  st.textContent = clipCaricate.length ? `${clipCaricate.length} clip · ${vanno} vanno in onda · ${S.clip.priorita.length} con ⭐` + (S.clip.ordine === 'casuale' ? ' · le altre escono a caso' : '')
+    : 'Sul canale non ci sono clip in questo periodo.';
+  box.innerHTML = '';
+  let n = 0;
+  for (const c of elenco){
+    if (filtro && !(c.titolo + ' ' + c.autore).toLowerCase().includes(filtro)) continue;
+    if (++n > 150) break;
+    const pos = S.clip.priorita.indexOf(c.id), esclusa = S.clip.esclusi.includes(c.id);
+    const riga = document.createElement('div'); riga.className = 'riga clipRiga' + (esclusa || !c.va ? ' spenta' : '');
+    riga.innerHTML = `<img src="${esc(c.anteprima)}" alt="" loading="lazy"><div class="clipTesti"><b>${pos >= 0 ? '⭐' + (pos + 1) + '° · ' : ''}${esc(c.titolo || 'Senza titolo')}</b>
+      <span>👁️ ${c.visite.toLocaleString('it-IT')} · ⏱️ ${fmtDurata(c.durata)} · ✂️ ${esc(c.autore || '?')} · ${c.creata ? new Date(c.creata).toLocaleDateString('it-IT') : ''}${!c.va && !esclusa ? ' · fuori dai limiti' : ''}</span></div>`;
+    const bt = document.createElement('div'); bt.className = 'clipBottoni';
+    const prima = document.createElement('button'); prima.type = 'button'; prima.className = pos >= 0 ? '' : 'sec'; prima.textContent = pos >= 0 ? '⭐ ' + (pos + 1) + '°' : '⭐ Prima';
+    prima.onclick = () => { const i = S.clip.priorita.indexOf(c.id); if (i >= 0) S.clip.priorita.splice(i, 1); else { S.clip.priorita.push(c.id); S.clip.esclusi = S.clip.esclusi.filter(x => x !== c.id); } salva(); disegnaElencoClip(); };
+    const salta = document.createElement('button'); salta.type = 'button'; salta.className = esclusa ? '' : 'sec'; salta.textContent = esclusa ? '🚫 Saltata' : '🚫 Salta';
+    salta.onclick = () => { if (esclusa) S.clip.esclusi = S.clip.esclusi.filter(x => x !== c.id); else { S.clip.esclusi.push(c.id); S.clip.priorita = S.clip.priorita.filter(x => x !== c.id); } salva(); disegnaElencoClip(); };
+    const vedi = document.createElement('a'); vedi.href = c.url; vedi.target = '_blank'; vedi.rel = 'noopener'; vedi.textContent = '▶️'; vedi.className = 'clipVedi'; vedi.title = 'Guarda la clip su Twitch';
+    bt.append(prima, salta, vedi); riga.append(bt); box.append(riga);
+  }
+}
+function disegnaClip(){
+  const c = S.clip, w = c.widget;
+  $('clAttiva').checked = c.attiva !== false; $('clOrdine').value = c.ordine; $('clPeriodo').value = c.periodo;
+  $('clMin').value = c.minSec; $('clMax').value = c.maxSec; $('clPausa').value = c.pausa;
+  $('clVol').value = Math.round((c.volume ?? .8) * 100); $('clVolV').textContent = Math.round((c.volume ?? .8) * 100) + '%';
+  $('clEvidenza').checked = !!c.soloEvidenza;
+  $('clFormato').value = w.formato; $('clAdatta').value = w.adatta; $('clInfo').value = w.info;
+  $('clCornice').checked = !!w.cornice; $('clFondo').checked = w.fondo !== false; $('clAngoli').value = w.angoli; $('clAngoliV').textContent = w.angoli + 'px';
+  statoPermessoClip(); disegnaElencoClip(); aggiornaAnteprimaClip();
+}
+$('clAttiva').onchange = e => { S.clip.attiva = e.target.checked; salva(); };
+$('clOrdine').onchange = e => { S.clip.ordine = e.target.value; salva(); disegnaElencoClip(); };
+$('clPeriodo').onchange = e => { S.clip.periodo = e.target.value; salva(); caricaClip(); };
+for (const [id, k] of [['clMin', 'minSec'], ['clMax', 'maxSec'], ['clPausa', 'pausa']]) $(id).oninput = e => { S.clip[k] = Math.max(0, Number(e.target.value) || 0); salva(); disegnaElencoClip(); };
+$('clVol').oninput = e => { S.clip.volume = Number(e.target.value) / 100; $('clVolV').textContent = e.target.value + '%'; salva(); };
+$('clEvidenza').onchange = e => { S.clip.soloEvidenza = e.target.checked; salva(); disegnaElencoClip(); };
+$('clCarica').onclick = caricaClip;
+$('clSvuota').onclick = () => { if (!S.clip.priorita.length) return; if (!confirm('Togliere la ⭐ da tutte le clip?')) return; S.clip.priorita = []; salva(); disegnaElencoClip(); };
+$('clCerca').oninput = disegnaElencoClip;
+for (const [id, k] of [['clFormato', 'formato'], ['clAdatta', 'adatta'], ['clInfo', 'info']]) $(id).onchange = e => { S.clip.widget[k] = e.target.value; salva(); aggiornaAnteprimaClip(); };
+for (const [id, k] of [['clCornice', 'cornice'], ['clFondo', 'fondo']]) $(id).onchange = e => { S.clip.widget[k] = e.target.checked; salva(); aggiornaAnteprimaClip(); };
+$('clAngoli').oninput = e => { S.clip.widget.angoli = Number(e.target.value); $('clAngoliV').textContent = e.target.value + 'px'; salva(); aggiornaAnteprimaClip(); };
+function parametriClip(){
+  const w = S.clip.widget, p = new URLSearchParams();
+  p.set('formato', w.formato); p.set('adatta', w.adatta);
+  if (w.info !== 'basso') p.set('info', w.info);
+  if (w.cornice) p.set('cornice', '1');
+  if (w.fondo === false) p.set('fondo', '0');
+  if (Number(w.angoli)) p.set('angoli', w.angoli);
+  return p;
+}
+const linkWidgetClip = () => new URL('clip.html', location.href).href.split('#')[0] + '#k=' + encodeURIComponent(twChiave || '') + '&' + parametriClip().toString();
+let clTimer = 0;
+function aggiornaAnteprimaClip(){
+  clearTimeout(clTimer);
+  clTimer = setTimeout(() => {
+    const vert = S.clip.widget.formato === 'verticale', box = $('clAnteprima'), fr = $('clFrame');
+    const W = vert ? 360 : 640, H = vert ? 640 : 360, scala = Math.min(1, (box.clientWidth || 320) / W, vert ? 320 / H : 1);
+    fr.style.width = W + 'px'; fr.style.height = H + 'px'; fr.style.transform = 'scale(' + scala + ')';
+    box.style.height = Math.round(H * scala) + 'px'; box.style.width = vert ? Math.round(W * scala) + 'px' : '';
+    fr.src = 'clip.html?v=' + VERSIONE + '#demo=1&' + parametriClip().toString();
+    $('clMisure').textContent = '📐 Misura della sorgente: ' + (vert ? '1080 × 1920 (oppure 720 × 1280)' : '1920 × 1080 (oppure 1280 × 720)') + '. In Moblin mettila grande quanto vuoi far vedere la clip.';
+  }, 150);
+}
+$('clCopia').onclick = () => {
+  if (!twChiave){ alert('Prima collega Twitch al bot (scheda 🔗 Collegamenti): il widget usa la chiave del bot.'); return; }
+  copia(linkWidgetClip(), 'Link del widget delle clip copiato ✔\nMoblin: Widget → + → Browser · OBS: Fonti → + → Browser.\nNon mostrarlo in live: contiene la chiave del bot.');
+};
+$('clCopiaProva').onclick = () => {
+  if (!twChiave){ alert('Prima collega Twitch al bot (scheda 🔗 Collegamenti).'); return; }
+  copia(linkWidgetClip() + '&debug=1', 'Link di prova copiato ✔ In alto compare una riga che dice cosa sta facendo il widget. Quando funziona, rimetti il link normale.');
+};
+
 // ---------- MODERAZIONE ----------
 const MOD_NOMI = { timeout: '⏱️ Timeout', ban: '🔨 Ban', unban: '✅ Unban' };
 function disegnaMod(){
@@ -3098,7 +3280,7 @@ function statoPermessiMod(){
 
 // ---------- AVVIO ----------
 const comandiMigrati = migraComandi();   // !comandi scritto a mano → {comandi} (una volta sola)
-disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); disegnaMusica(); salva(); controllaSpotify();
+disegnaRisc(); disegnaFissi(); disegnaCmd(); disegnaRuota(); disegnaMod(); disegnaMusica(); disegnaClip(); salva(); controllaSpotify();
 if (comandiMigrati) setTimeout(() => alert('📋 !comandi ora si aggiorna da solo: nella sua risposta ho messo {comandi} al posto dei comandi di CuzziBot (quelli degli altri bot sono rimasti).\n\nPremi 💾 Salva per mandarlo in live.'), 800);
 mostraTab(inApp && !ghToken ? 'collegamenti' : (mem.get('tab') || 'collegamenti'));
 if (dispositivoNuovo) recuperaDalSito(true).then(ok => { if (ok) location.reload(); });

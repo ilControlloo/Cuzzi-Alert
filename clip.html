@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CuzziBot · Clip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* Widget "Clip" di CuzziBot: fa vedere le clip del canale di Sofia una dopo l'altra.
+     Cosa mandare e in che ordine si sceglie nella pagina, scheda 🎬 Clip (impostazioni.json → clip).
+     Il link porta solo la chiave e l'aspetto: #k=chiave&formato=orizzontale|verticale&adatta=ritaglia|bande… */
+  :root{ --r:0px; --bordo:0px; }
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Quicksand",system-ui,-apple-system,sans-serif;color:#fff}
+  #scena{position:absolute;inset:0;border-radius:var(--r);overflow:hidden;opacity:0;transition:opacity .6s}
+  #scena.su{opacity:1}
+  body.cornice #scena{inset:8px;border:var(--bordo) solid transparent;
+    background:linear-gradient(#0000,#0000) padding-box,linear-gradient(135deg,#f3eaff,#c9a7ff 35%,#7a4fe0 60%,#e2d1ff 80%,#9b6dff) border-box;
+    box-shadow:0 0 18px rgba(155,109,255,.6)}
+  body.fondo #scena{background-color:#000}
+  body.cornice.fondo #scena{background:linear-gradient(#000,#000) padding-box,linear-gradient(135deg,#f3eaff,#c9a7ff 35%,#7a4fe0 60%,#e2d1ff 80%,#9b6dff) border-box}
+  video,iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:calc(var(--r) - var(--bordo));background:transparent}
+  video{object-fit:contain}
+  body.ritaglia video{object-fit:cover}
+  video::-webkit-media-controls, video::-webkit-media-controls-start-playback-button{display:none !important;-webkit-appearance:none}
+  /* sfondo sfocato dietro una clip orizzontale messa in verticale (come su TikTok) */
+  #dietro{position:absolute;inset:-40px;filter:blur(28px) brightness(.55) saturate(1.3);transform:scale(1.1);display:none}
+  body.sfocato #dietro{display:block}
+  #info{position:absolute;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:14px;
+    background:rgba(20,11,32,.78);border:1.5px solid rgba(201,167,255,.75);box-shadow:0 0 12px rgba(155,109,255,.45);
+    opacity:0;transform:translateY(10px);transition:opacity .5s, transform .5s;max-width:calc(100% - 28px);box-sizing:border-box}
+  body.info-alto #info{bottom:auto;top:14px}
+  #info.su{opacity:1;transform:none}
+  #info img{width:34px;height:34px;flex:none;object-fit:contain;filter:drop-shadow(0 0 4px rgba(201,167,255,.8))}
+  #info .t{font-weight:700;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #info .s{font-size:14px;color:#d9c2ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #info .testi{min-width:0}
+  #diag{position:fixed;left:6px;right:6px;top:6px;font:12px/1.35 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.78);padding:6px 8px;border-radius:8px;white-space:pre-wrap;display:none;z-index:9}
+  body.debug #diag{display:block}
+</style>
+</head>
+<body>
+<div id="diag"></div>
+<div id="scena"><div id="dietro"></div></div>
+<div id="info"><img src="logo-c.png" alt=""><div class="testi"><div class="t" id="iTitolo"></div><div class="s" id="iSotto"></div></div></div>
+<script>
+(() => {
+  const SERVER = 'https://khirvxichuwibhtomkor.supabase.co/functions/v1/twitch';
+  const P = new URLSearchParams(location.hash.slice(1));
+  const o = k => P.get(k);
+  const CHIAVE = o('k') || o('tws') || '';
+  const DEMO = o('demo') === '1', DEBUG = o('debug') === '1';
+  const $ = id => document.getElementById(id);
+  const B = document.body.classList;
+  const formato = o('formato') === 'verticale' ? 'verticale' : 'orizzontale';
+  // come si adatta una clip che non ha la forma giusta: ritaglia (riempie), bande (intera), sfocato (intera con sfondo sfocato)
+  const adatta = ['ritaglia', 'bande', 'sfocato'].includes(o('adatta')) ? o('adatta') : (formato === 'verticale' ? 'sfocato' : 'bande');
+  if (o('cornice') === '1'){ B.add('cornice'); document.documentElement.style.setProperty('--bordo', '3px'); }
+  if (o('fondo') !== '0') B.add('fondo');
+  if (o('angoli')) document.documentElement.style.setProperty('--r', Math.max(0, Math.min(80, Number(o('angoli')) || 0)) + 'px');
+  if (o('info') === 'alto') B.add('info-alto');
+  const mostraInfo = o('info') !== '0';
+  if (DEBUG) B.add('debug');
+  const diag = t => { if (DEBUG) $('diag').textContent = new Date().toLocaleTimeString('it-IT') + '  ' + t; console.log('[clip]', t); };
+  const attendi = ms => new Promise(r => setTimeout(r, ms));
+
+  // ---------- impostazioni dalla pagina (scheda 🎬 Clip), rilette ogni minuto ----------
+  const BASE = { periodo: 'sempre', ordine: 'visite', minSec: 0, maxSec: 0, pausa: 5, volume: 0.8, priorita: [], esclusi: [], soloEvidenza: false, attiva: true };
+  let S = { ...BASE }, firma = '';
+  async function leggiImpostazioni(){
+    try {
+      const r = await fetch('impostazioni.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const j = await r.json();
+      const c = (j.impostazioni || j).clip;
+      if (c && typeof c === 'object'){
+        const nuova = JSON.stringify(c);
+        if (nuova !== firma){
+          // le clip appena messe in priorità partono subito, anche se erano già passate
+          const prima = new Set(S.priorita || []);
+          for (const id of c.priorita || []) if (!prima.has(id)) viste.delete(id);
+          firma = nuova; S = { ...BASE, ...c }; elenco = null; diag('impostazioni aggiornate');
+        }
+      }
+    } catch { /* resta com'era */ }
+  }
+
+  // ---------- elenco delle clip e ordine ----------
+  let elenco = null, coda = [], viste = new Set(), errori = 0;
+  async function chiama(via, corpo){
+    const ctrl = window.AbortController ? new AbortController() : null;
+    const stop = setTimeout(() => ctrl && ctrl.abort(), 12000);
+    try {
+      const r = await fetch(SERVER + '/' + via, { method: 'POST', cache: 'no-store', headers: { 'x-chiave': CHIAVE, 'Content-Type': 'application/json' },
+        body: JSON.stringify(corpo || {}), ...(ctrl ? { signal: ctrl.signal } : {}) });
+      const j = await r.json().catch(() => ({}));
+      return { ok: r.ok && !j.errore, j };
+    } finally { clearTimeout(stop); }
+  }
+  function mescola(a){ for (let i = a.length - 1; i > 0; i--){ const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; }
+  function preparaCoda(){
+    const esclusi = new Set(S.esclusi || []);
+    const min = Number(S.minSec) || 0, max = Number(S.maxSec) || 0;
+    let buone = (elenco || []).filter(c => !esclusi.has(c.id) && c.durata >= min && (!max || c.durata <= max) && (!S.soloEvidenza || c.in_evidenza));
+    const prima = (S.priorita || []).map(id => buone.find(c => c.id === id)).filter(Boolean);
+    let resto = buone.filter(c => !prima.includes(c));
+    if (S.ordine === 'recenti') resto.sort((a, b) => String(b.creata).localeCompare(String(a.creata)));
+    else if (S.ordine === 'casuale') mescola(resto);
+    else resto.sort((a, b) => b.visite - a.visite);
+    let tutte = [...prima, ...resto];
+    const nuove = tutte.filter(c => !viste.has(c.id));
+    if (!nuove.length){ viste.clear(); if (S.ordine === 'casuale') tutte = [...prima, ...mescola(resto)]; }
+    coda = (nuove.length ? nuove : tutte).slice();
+    diag('in coda ' + coda.length + ' clip (' + prima.length + ' con priorità)');
+  }
+  async function caricaElenco(){
+    const { ok, j } = await chiama('clips', { periodo: S.periodo || 'sempre' });
+    if (!ok) throw new Error(j.errore || 'il server non risponde');
+    elenco = j.clip || [];
+    permessoVideo = j.permesso_video !== false;
+    preparaCoda();
+  }
+
+  // ---------- file video (orizzontale / verticale), chiesti a gruppi di 10 ----------
+  const videoDi = new Map();   // id → { orizzontale, verticale, t }
+  let permessoVideo = true;
+  async function fileDi(clip){
+    const c = videoDi.get(clip.id);
+    if (c && Date.now() - c.t < 20 * 60 * 1000) return c;
+    if (!permessoVideo) return null;
+    const ids = [clip, ...coda].map(x => x.id).filter((x, i, a) => a.indexOf(x) === i).slice(0, 10);
+    const { ok, j } = await chiama('clipvideo', { ids });
+    if (!ok){ if (j.permesso) permessoVideo = false; diag('⚠️ ' + (j.errore || 'file della clip non disponibile')); return null; }
+    for (const v of j.video || []) videoDi.set(v.id, { ...v, t: Date.now() });
+    return videoDi.get(clip.id) || null;
+  }
+
+  // ---------- riproduzione ----------
+  const scena = $('scena');
+  function pulisci(){ scena.querySelectorAll('video,iframe').forEach(e => { try { e.pause && e.pause(); } catch {} e.remove(); }); $('dietro').style.background = ''; }
+  function info(clip){
+    if (!mostraInfo) return;
+    $('iTitolo').textContent = clip.titolo || 'Clip';
+    $('iSotto').textContent = '✂️ clip di ' + (clip.autore || '?') + ' · 👁️ ' + (clip.visite || 0).toLocaleString('it-IT') + ' visualizzazioni';
+    $('info').classList.add('su');
+    clearTimeout(info.t); info.t = setTimeout(() => $('info').classList.remove('su'), Math.min(7000, Math.max(3000, (clip.durata || 10) * 1000 - 1500)));
+  }
+  function suonaVideo(url, clip, verticaleVera){
+    return new Promise(fine => {
+      const v = document.createElement('video');
+      v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+      v.preload = 'auto'; v.controls = false;
+      v.volume = Math.max(0, Math.min(1, Number(S.volume ?? .8)));
+      // forma della clip rispetto al widget: se non torna, ritaglia / bande / sfondo sfocato
+      const forma = formato === 'verticale' && !verticaleVera ? adatta : 'bande';
+      B.toggle('ritaglia', forma === 'ritaglia'); B.toggle('sfocato', forma === 'sfocato');
+      if (forma === 'sfocato' && clip.anteprima) $('dietro').style.background = `center/cover url("${clip.anteprima}")`;
+      let finito = false;
+      const chiudi = (perche) => { if (finito) return; finito = true; clearTimeout(guardia); diag('fine clip (' + perche + ')'); fine(); };
+      const guardia = setTimeout(() => chiudi('tempo scaduto'), ((clip.durata || 60) + 15) * 1000);
+      v.onended = () => chiudi('finita');
+      v.onerror = () => chiudi('errore del video');
+      v.src = url;
+      scena.appendChild(v);
+      v.play().catch(() => { v.muted = true; v.play().catch(() => chiudi('l\'iPhone non fa partire il video')); diag('audio bloccato: la clip parte senza audio'); });
+    });
+  }
+  function suonaIncorporata(clip){
+    // senza il permesso per i file: lettore di Twitch (con i suoi comandi sopra), per la durata della clip
+    return new Promise(fine => {
+      const f = document.createElement('iframe');
+      f.allow = 'autoplay; fullscreen';
+      f.src = 'https://clips.twitch.tv/embed?clip=' + encodeURIComponent(clip.id) + '&parent=' + encodeURIComponent(location.hostname || 'localhost') + '&autoplay=true&muted=false';
+      scena.appendChild(f);
+      setTimeout(fine, ((clip.durata || 30) + 2) * 1000);
+    });
+  }
+  async function giro(){
+    if (DEMO) return;
+    try {
+      if (S.attiva === false){ pulisci(); scena.classList.remove('su'); diag('widget delle clip spento dalla pagina'); await attendi(15000); return giro(); }
+      if (!elenco) await caricaElenco();
+      if (!coda.length) preparaCoda();
+      const clip = coda.shift();
+      if (!clip){ scena.classList.remove('su'); diag('nessuna clip da mandare (controlla periodo, durata e clip escluse)'); await attendi(30000); elenco = null; return giro(); }
+      viste.add(clip.id);
+      const file = await fileDi(clip);
+      pulisci();
+      const vert = formato === 'verticale' && file && file.verticale;
+      const url = file ? (formato === 'verticale' ? (file.verticale || file.orizzontale) : (file.orizzontale || file.verticale)) : '';
+      diag('▶️ ' + clip.titolo + ' · ' + Math.round(clip.durata) + 's · ' + (url ? (vert ? 'versione verticale' : 'versione orizzontale') : 'lettore Twitch (manca il permesso per i file)'));
+      scena.classList.add('su'); info(clip);
+      if (url) await suonaVideo(url, clip, !!vert); else await suonaIncorporata(clip);
+      errori = 0;
+      scena.classList.remove('su');
+      await attendi(600);
+      pulisci();
+      await attendi(Math.max(0, Number(S.pausa ?? 5)) * 1000);
+    } catch (e){
+      errori++; diag('📶 ' + (e && e.name === 'AbortError' ? 'server troppo lento' : (e && e.message) || 'errore') + ', riprovo…');
+      await attendi(Math.min(60000, 5000 * errori)); elenco = null;
+    }
+    giro();
+  }
+
+  if (DEMO){
+    scena.classList.add('su');
+    const v = document.createElement('div');
+    v.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 22px Quicksand,system-ui;color:#fff;' +
+      'background:linear-gradient(135deg,#ff5fa2,#6a3df0)';
+    v.textContent = formato === 'verticale' ? '🎬 Clip (verticale)' : '🎬 Clip (orizzontale)';
+    scena.appendChild(v);
+    info({ titolo: 'Titolo della clip', autore: 'ViewerDiProva', visite: 1234, durata: 30 });
+    clearTimeout(info.t);
+  } else if (!CHIAVE){
+    document.body.innerHTML = '<div style="font:16px system-ui;color:#fff;background:#000a;padding:10px;border-radius:8px;margin:10px">Manca la chiave del bot nel link: copialo dalla pagina di CuzziBot, scheda 🎬 Clip.</div>';
+  } else {
+    leggiImpostazioni().then(giro);
+    setInterval(leggiImpostazioni, 60000);
+    // ogni 3 ore si ricarica, così prende da solo le versioni nuove del widget
+    setTimeout(() => { const u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u.href); }, 3 * 3600 * 1000);
+  }
+  window.addEventListener('hashchange', () => location.reload());
+})();
+</script>
+</body>
+</html>
