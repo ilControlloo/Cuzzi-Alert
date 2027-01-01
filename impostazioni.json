@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2026-12-31T10:10:15.659Z",
+ "salvato": "2027-01-01T15:48:42.278Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -65,7 +65,26 @@
    "Evil Cuzzi👹": "evil-cuzzi-con-suono.mp4"
   },
   "riscattabiliPiatt": {},
-  "riscattabiliVol": {},
+  "riscattabiliVol": {
+   "118🚑": 0.85,
+   "NON SCRIVERE MENTRE GUIDI!🛞": 0.85,
+   "Non si capisce più niente!👴🏻": 0.85,
+   "VADA VADA!📢": 0.85,
+   "Momento di Panico!😱": 0.85,
+   "CUCUMBERS!🥒": 0.85,
+   "Fettine di vitello🥩": 0.85,
+   "ARTE POVERAH☝🏼🫷🏼": 0.85,
+   "Bombastic side eye👀": 0.85,
+   "Come ti senti?": 0.85,
+   "Ban della parola IRL🚫": 0.85,
+   "Ban della voce IRL🤐": 0.85,
+   "Respira 🌬️": 0.85,
+   "Consigliami un gioco!🎮": 0.85,
+   "Bevi💧": 0.85,
+   "Santa Cuzzi👼🏼": 0.85,
+   "Evil Cuzzi👹": 0.85,
+   "Text-to-Speech": 0.85
+  },
   "riscattabiliTTS": {
    "Text-to-Speech": true
   },
