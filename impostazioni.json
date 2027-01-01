@@ -1,6 +1,6 @@
 {
  "versione": 1,
- "salvato": "2027-01-01T21:46:26.781Z",
+ "salvato": "2027-01-01T21:47:46.083Z",
  "impostazioni": {
   "kickChannelId": 107633678,
   "kickChatroomId": 107344171,
@@ -466,7 +466,7 @@
   },
   "clip": {
    "attiva": true,
-   "ordine": "visite",
+   "ordine": "casuale",
    "periodo": "sempre",
    "minSec": 0,
    "maxSec": 0,
