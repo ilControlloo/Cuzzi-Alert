@@ -131,7 +131,7 @@
 })();
 </script>
 <script>
-const VERSIONE = '2027-01-01a';
+const VERSIONE = '2027-01-02a';
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
@@ -598,11 +598,23 @@ const VERSIONE = '2027-01-01a';
     blocco.remove();
   }
 
+  // Moblin fotografa i widget Browser al massimo 15 volte al secondo, ma sale a 30 se la pagina gli dice
+  // "sta andando un video": glielo dico finché c'è qualcosa che si muove, così in live è più fluido
+  let _fluido = 0, _fluidoOra = null;
+  function moblinFluido(si){
+    _fluido = Math.max(0, _fluido + (si ? 1 : -1));
+    const v = _fluido > 0;
+    if (v === _fluidoOra) return;
+    _fluidoOra = v;
+    try { if (typeof moblin !== 'undefined' && moblin && moblin.publish) moblin.publish({ videoPlaying: { value: v } }); } catch (e) {}
+  }
   async function prossimo(){
     const a = coda.shift();
     if (!a){ occupato = false; return; }
     occupato = true;
+    moblinFluido(true);
     try { await mostraAlert(a); } catch (e){ log('Errore alert:', e.message); }
+    moblinFluido(false);
     const pausa = Number(C.pausaCoda);
     await attendi((isFinite(pausa) && pausa >= 0 ? pausa : .4) * 1000);
     prossimo();

@@ -135,6 +135,17 @@
     return videoDi.get(clip.id) || null;
   }
 
+  // Moblin fotografa i widget Browser al massimo 15 volte al secondo, ma sale a 30 se la pagina gli dice
+  // "sta andando un video": glielo dico finché c'è qualcosa che si muove, così in live è più fluido
+  let _fluido = 0, _fluidoOra = null;
+  function moblinFluido(si){
+    _fluido = Math.max(0, _fluido + (si ? 1 : -1));
+    const v = _fluido > 0;
+    if (v === _fluidoOra) return;
+    _fluidoOra = v;
+    try { if (typeof moblin !== 'undefined' && moblin && moblin.publish) moblin.publish({ videoPlaying: { value: v } }); } catch (e) {}
+  }
+
   // ---------- riproduzione ----------
   const scena = $('scena');
   function pulisci(){ scena.querySelectorAll('video,iframe').forEach(e => { try { e.pause && e.pause(); } catch {} e.remove(); }); $('dietro').style.background = ''; }
@@ -190,7 +201,8 @@
       const url = file ? (formato === 'verticale' ? (file.verticale || file.orizzontale) : (file.orizzontale || file.verticale)) : '';
       diag('▶️ ' + clip.titolo + ' · ' + Math.round(clip.durata) + 's · ' + (url ? (vert ? 'versione verticale' : 'versione orizzontale') : 'lettore Twitch (manca il permesso per i file)'));
       scena.classList.add('su'); info(clip);
-      if (url) await suonaVideo(url, clip, !!vert); else await suonaIncorporata(clip);
+      moblinFluido(true);
+      try { if (url) await suonaVideo(url, clip, !!vert); else await suonaIncorporata(clip); } finally { moblinFluido(false); }
       errori = 0;
       scena.classList.remove('su');
       await attendi(600);

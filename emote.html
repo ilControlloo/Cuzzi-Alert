@@ -30,7 +30,7 @@
   // CuzziBot – Emote Wall: le emote scritte in chat (Twitch e Kick) compaiono sullo schermo.
   // Si adatta da solo alla fonte browser: orizzontale (1920×1080), verticale (1080×1920) o qualsiasi altra misura.
   // Impostazioni: quelle salvate sul sito (impostazioni.json, sezione "emote"), oppure quelle del link (#c=…) per l'anteprima.
-  const VERSIONE = '2026-12-26a';
+  const VERSIONE = '2027-01-02a';
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
   const ANTEPRIMA = hash.get('anteprima') === '1';
@@ -92,6 +92,16 @@
 
   // ---------------- DISEGNO ----------------
   const attive = [];
+  // Moblin fotografa i widget Browser al massimo 15 volte al secondo, ma sale a 30 se la pagina gli dice
+  // "sta andando un video": glielo dico finché c'è qualcosa che si muove, così in live è più fluido
+  let _fluido = 0, _fluidoOra = null;
+  function moblinFluido(si){
+    _fluido = Math.max(0, _fluido + (si ? 1 : -1));
+    const v = _fluido > 0;
+    if (v === _fluidoOra) return;
+    _fluidoOra = v;
+    try { if (typeof moblin !== 'undefined' && moblin && moblin.publish) moblin.publish({ videoPlaying: { value: v } }); } catch (e) {}
+  }
   function lancia(em, molt = 1){
     if (E.attivo === false) return;
     while (attive.length >= Math.max(1, Number(E.maxSchermo) || 40)){ const v = attive.shift(); v.remove(); }
@@ -106,7 +116,11 @@
     const durata = Math.max(2, Math.min(30, Number(E.durata) || 6)) * 1000;
     const a = ANIMAZIONI[stile](area(), s, durata);
     const an = el.animate(a.frame, { duration: a.durata || durata, easing: a.easing || 'linear', fill: 'forwards' });
-    an.onfinish = () => { el.remove(); const i = attive.indexOf(el); if (i >= 0) attive.splice(i, 1); };
+    moblinFluido(true);
+    let fatto = false; const via = () => { if (!fatto){ fatto = true; moblinFluido(false); } };
+    an.onfinish = () => { el.remove(); via(); const i = attive.indexOf(el); if (i >= 0) attive.splice(i, 1); };
+    an.oncancel = via;
+    setTimeout(via, 30000);
   }
   const T = (x, y, extra = '') => `translate(${Math.round(x)}px, ${Math.round(y)}px) ${extra}`;
   const ANIMAZIONI = {
